@@ -1,0 +1,95 @@
+import "./admin"
+import "./user"
+import "kanso-lang/senro/models"
+import "kanso-lang/senro/visit"
+import "std/expect"
+import "std/list"
+import "std/spec"
+import "std/text"
+
+# A visit just after making an account: the address, and the password the
+# page showed.
+type newcomer
+  visit
+  email
+  password
+
+# The page of every account, at /users, for an admin: an account with a row
+# in `admins`. An admin reaches it from their account page. Any other
+# account finds no such page, and a stranger is asked to sign in.
+test_accounts = describe "every account" [
+  around (visit/within signed connected)
+  it "is listed for an admin, linked from their account page" listed
+  it "is not there for an account that is not an admin" hidden
+  it "is asked of a stranger" turned_back
+]
+
+fn listed v
+  joined v address
+    .> (w -> made_admin w address)
+    .> (w -> visit/post w "/registration" { "email":other })
+    .> (w -> visit/get w "/users")
+    .> (w -> visit/get w "/account" .> (a -> effect (seen w a)))
+    .> (s -> effect (expect s . to (equal "200 both, linked")))
+
+fn seen users account
+  both = has? users.body address and has? users.body other
+  linked = has? account.body "Every account"
+  "{users.status} {if both "both" "missing"}, {if linked "linked" "unlinked"}"
+
+fn hidden v
+  joined v address
+    .> (w -> visit/get w "/users")
+    .> (w -> visit/get w "/account" .> (a -> effect (unseen w a)))
+    .> (s -> effect (expect s . to (equal "404, unlinked")))
+
+fn unseen users account
+  linked = has? account.body "Every account"
+  "{users.status}, {if linked "linked" "unlinked"}"
+
+fn turned_back v
+  visit/get v "/users"
+    .> (w -> effect (expect (visit/location w) . to (equal "/session/new")))
+
+# An admin is made as the server makes the first one, outside any form.
+fn made_admin v email
+  app = models/as_app v.db
+  user/find_by app "email" email
+    .> (u -> admin/create app { "user_id":"{u.id}" })
+    .> (_ -> effect v)
+
+fn has? body part
+  length (text/split body part) > 1
+
+fn joined v email
+  signed_up v email .> signed_in
+
+fn signed_up v email
+  visit/post v "/registration" { "email":email }
+    .> (w -> effect (newcomer w email (shown_password w.body)))
+
+fn signed_in m
+  visit/mailed m.visit
+    .> (letters -> confirmed m.visit (list/find letters (l -> l.to == m.email)))
+    .> (v -> visit/post v "/session" { "email":m.email "password":m.password })
+
+fn shown_password body
+  after = text/split body "<code class=\"password\">"
+  return "" if length after < 2
+  text_of (list/first (text/split after[2] "</code>"))
+
+fn text_of none
+  ""
+
+fn text_of s
+  s
+
+fn confirmed _ none
+  err "making the account mailed no link"
+
+fn confirmed v letter
+  visit/patch v (text/replace (visit/link_in letter) "/edit" "") {}
+
+address = "ada@example.test"
+
+other = "grace@example.test"

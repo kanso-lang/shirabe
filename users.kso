@@ -1,0 +1,29 @@
+import "./admin"
+import "./user"
+import "./views"
+import "kanso-lang/senro/models"
+import "kanso-lang/senro/web"
+import "std/list"
+import "std/net/http"
+
+# Everyone who has made an account, newest first, for an admin. Anyone else
+# finds no such page.
+pub fn index req db
+  app = models/as_app db
+  user/find_by app "email" (web/viewer req) .> (u -> asked req app u)
+
+fn asked _ _ none
+  effect http/not_found
+
+fn asked req app u
+  admin/find_by app "user_id" u.id .> (a -> listed req app a)
+
+fn listed _ _ none
+  effect http/not_found
+
+fn listed req app _
+  user/newest app .> (rows -> effect (shown req rows))
+
+fn shown req rows
+  page = views/users_index_view (list/to_list rows)
+  views/answer req 200 "Accounts" page

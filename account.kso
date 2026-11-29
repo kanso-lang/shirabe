@@ -1,3 +1,4 @@
+import "./admin"
 import "./credential"
 import "./user"
 import "./views"
@@ -47,15 +48,21 @@ renewed_told = "Save this password in your password manager: it is shown once."
 fn opened _ _ none _
   effect http/not_found
 
+# An admin's page also links to every account (`users`).
 fn opened req db u told
+  admin/find_by (models/as_app db) "user_id" u.id
+    .> (a -> keyed req db u told (a != none))
+
+fn keyed req db u told admin
   credential/paged db "user_id" u.id 1 key_most
-    .> (p -> passkeys/challenge .> (c -> effect (page req u p.rows c told)))
+    .> (p -> passkeys/challenge .> (c -> effect (page req u p c told admin)))
 
 # More passkeys than anyone holds, so one page reads them all.
 key_most = 100
 
-fn page req u held_keys c told
+fn page req u p c told admin
   notice = if (told == "") (web/notice req) told
-  view = views/account_shown_view u.email (list/to_list held_keys) c notice
+  held = list/to_list p.rows
+  view = views/account_shown_view u.email held c notice admin
   s = put (web/session req) "passkey" c
   web/kept req (views/answer req 200 "Your account" view) s

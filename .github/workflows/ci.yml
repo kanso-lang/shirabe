@@ -56,6 +56,8 @@ jobs:
         run: sh deploy/mail_test.sh
       - name: rows made before owners go to the first confirmed account
         run: sh deploy/owners_test.sh
+      - name: the first confirmed account is the admin
+        run: sh deploy/admins_test.sh
       # The Gmail secrets and Turnstile's keys, sealed to the key the server
       # publishes, so only the server can read them (deploy/seal_mail.sh,
       # deploy/mail.sh).
@@ -79,7 +81,7 @@ jobs:
           sealed=""
           [ ! -f deploy/mail.enc ] || sealed=deploy/mail.enc
           tar czf shirabe-linux-x86_64.tar.gz shirabe importmap.json javascript \
-            stylesheets vendor public deploy/shirabe.service deploy/mail.sh deploy/owners.sh $sealed
+            stylesheets vendor public deploy/shirabe.service deploy/mail.sh deploy/owners.sh deploy/admins.sh $sealed
           sha256sum shirabe-linux-x86_64.tar.gz > shirabe-linux-x86_64.tar.gz.sha256
           gh release create "$tag" shirabe-linux-x86_64.tar.gz shirabe-linux-x86_64.tar.gz.sha256 \
             --title "$tag" --notes "Built from $GITHUB_SHA." --latest
