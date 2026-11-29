@@ -1,0 +1,13 @@
+import "kanso-lang/senro/models"
+
+# An admin is an account that may see every account. There are few, so each
+# is a row here belonging to its user rather than a column on every user.
+pub create_admins = [
+  admins_table
+  (models/add_foreign_key "admins" "user_id" "users")
+  (models/add_unique_index "admins" "user_id")
+]
+
+admins_table = models/create_table "admins" [
+  (models/column "user_id" "integer not null")
+]

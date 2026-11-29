@@ -1,0 +1,15 @@
+# An admin is a row of the `admins` table naming the account it belongs to.
+# Nobody makes one from a form: the first account to confirm its address is
+# made an admin when the server starts (deploy/admins.sh), and an admin is
+# read by the app on a viewer's behalf.
+pub fn create? _ _
+  false
+
+pub fn update? _ _
+  false
+
+pub fn destroy? _ _
+  false
+
+pub fn visible? _ _
+  false

@@ -1,0 +1,24 @@
+takes rows
+h1.mb-1 Accounts
+p.lede.mb-4 {length rows} made, newest first.
+div.table-responsive
+  table.table.align-middle
+    thead
+      tr
+        th Address
+        th Made
+        th Confirmed
+        th Sign-ins
+        th Last signed in
+    tbody
+      each rows u ->
+        tr
+          td = u.email
+          td = u.created_at
+          td
+            if u.confirmed != ""
+              | yes
+            if u.confirmed == ""
+              span.text-secondary not yet
+          td = u.sign_in_count
+          td = u.last_sign_in_at

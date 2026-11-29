@@ -20,6 +20,9 @@ ExecStart=/srv/shirabe/current/shirabe
 # Rows made before artists, albums and tracks had owners get one, once the
 # app has added the columns (deploy/owners.sh).
 ExecStartPost=+/bin/sh /srv/shirabe/current/deploy/owners.sh
+# While there is no admin, the first confirmed account becomes one
+# (deploy/admins.sh).
+ExecStartPost=+/bin/sh /srv/shirabe/current/deploy/admins.sh
 Restart=always
 RestartSec=2
 [Install]
