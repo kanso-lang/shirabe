@@ -49,11 +49,7 @@ to the server sealed with the mail setting. Without them the forms still
 turn away a program that fills their hidden field, and each lets one
 address in ten times an hour and everyone together a hundred times a day.
 
-Hetzner has no spending cap, so the `cost` workflow is one. Every day it
-prices everything in the Hetzner project at Hetzner's own rates: servers
-and their backups, traffic past what a server includes (projected to the
-month's end), IPs, volumes, load balancers and snapshots. The run fails,
-and GitHub mails the failure, when the month would cost more than
-`deploy/cost/budget` euros. It reads the project with
-`HCLOUD_READ_TOKEN`, a read-only token, so it can only look. Object
-storage is outside Hetzner's Cloud API, so a bucket is not counted.
+Hetzner has no spending cap. Its console's Usage page sends an email
+warning when a project's month passes an amount, set on the shirabe
+project at $25. A warning stops nothing: a server costs money until it
+is deleted, even switched off.
