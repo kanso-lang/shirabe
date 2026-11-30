@@ -54,15 +54,15 @@ fn opened req db u told
     .> (a -> keyed req db u told (a != none))
 
 fn keyed req db u told admin
-  credential/paged db "user_id" u.id 1 key_most
-    .> (p -> passkeys/challenge .> (c -> effect (page req u p c told admin)))
+  credential/where db "user_id" u.id
+    .> (owned -> passkeys/challenge .> (c -> answered req u owned c told admin))
 
-# More passkeys than anyone holds, so one page reads them all.
-key_most = 100
+fn answered req u owned c told admin
+  effect (page req u owned c told admin)
 
-fn page req u p c told admin
+fn page req u owned c told admin
   notice = if (told == "") (web/notice req) told
-  held = list/to_list p.rows
+  held = list/to_list owned
   view = views/account_shown_view u.email held c notice admin
   s = put (web/session req) "passkey" c
   web/kept req (views/answer req 200 "Your account" view) s
