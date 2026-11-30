@@ -1,0 +1,33 @@
+import "kanso-lang/senro/web"
+import "std/net/http"
+
+# An album's or a track's page asked for as `?embed=1` is its player alone,
+# for another site to show in a frame, as brokenladder.org does.
+pub fn embed? req
+  web/value (web/query req) "embed" == "1"
+
+# senro tells a browser not to show its pages in another site's frame
+# (x-frame-options). A page that names who may frame it, as
+# `frame-ancestors *` names everyone, is shown wherever it is framed, since
+# a browser takes frame-ancestors over x-frame-options.
+pub fn embeddable html
+  http/respond 200 framing html
+
+framing = [
+  "content-type: text/html; charset=utf-8"
+  "content-security-policy: frame-ancestors *"
+]
+
+# The code an owner copies into another site to embed the page at `path`,
+# `height` pixels tall, at the host this request reached.
+pub fn embed_code req path height
+  host = or_blank req.headers["host"]
+  src = "https://{host}{path}?embed=1"
+  sized = "width=\"100%\" height=\"{height}\""
+  "<iframe src=\"{src}\" {sized} style=\"border:0\" loading=\"lazy\"></iframe>"
+
+fn or_blank none
+  ""
+
+fn or_blank s
+  s

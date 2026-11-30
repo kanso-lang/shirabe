@@ -1,0 +1,14 @@
+takes title href audio
+doctype html
+html lang="en"
+  head
+    meta charset="utf-8"
+    meta name="viewport" content="width=device-width, initial-scale=1"
+    title = title
+    link rel="stylesheet" href="/stylesheets/application.css"
+  body.embed
+    p.embed-head
+      a.embed-title href=href target="_blank" = title
+      a.embed-credit href="/" target="_blank" 調 shirabe
+    if audio != ""
+      audio controls="controls" preload="none" src=(blob_path audio)

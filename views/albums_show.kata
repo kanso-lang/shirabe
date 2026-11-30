@@ -1,4 +1,4 @@
-takes album_id row tracks mine
+takes album_id row tracks mine code
 if mine
   p.mb-2
     a.text-secondary href=(path_to "albums/index" row.artist_id) All albums
@@ -6,6 +6,9 @@ h1.mb-1 = row.title
 p.lede.mb-4 = row.year
 if mine and row.public == 1
   p.notice Public: anyone with this page's link can listen.
+  details.mb-4
+    summary Embed it in another site
+    textarea.form-control.mt-2.font-monospace readonly="readonly" rows="3" = code
 if mine and row.public != 1
   p.text-secondary.mb-4 Private: only you can see it. Edit it to make it public.
 ol.list-group.list-group-numbered.mb-4

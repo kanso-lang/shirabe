@@ -1,4 +1,4 @@
-takes row mine
+takes row mine public code
 p.mb-2
   if mine
     a.text-secondary href=(path_to "tracks/index" row.album_id) All tracks
@@ -10,6 +10,10 @@ if row.audio != ""
   div.card.mb-4
     div.card-body
       audio.w-100 controls="controls" preload="metadata" src=(blob_path row.audio)
+if mine and public
+  details.mb-4
+    summary Embed it in another site
+    textarea.form-control.mt-2.font-monospace readonly="readonly" rows="3" = code
 if mine
   div.d-flex.gap-2
     a.btn.btn-outline-secondary href=(path_to "tracks/edit" row.id) Edit

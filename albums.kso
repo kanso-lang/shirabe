@@ -1,5 +1,6 @@
 import "./album"
 import "./artist"
+import "./lib/embedding"
 import "./track"
 import "./views"
 import "kanso-lang/senro/models"
@@ -105,10 +106,23 @@ fn listing req artist_id p
 fn shown req record tracks
   attributes = album/album_attributes record
   return web/json 200 attributes if web/wants_json? req
-  mine = record.owner == web/viewer req
   listed = list/to_list tracks
-  page = views/albums_show_view record.id record listed mine
+  return embedded record listed if embedding/embed? req
+  mine = record.owner == web/viewer req
+  tall = embed_tall + track_tall * length listed
+  code = embedding/embed_code req (shown_path record.id) tall
+  page = views/albums_show_view record.id record listed mine code
   views/answer req 200 record.title page
+
+# The album's player alone, for another site's page.
+fn embedded record listed
+  page = views/album_embed_view record.title (shown_path record.id) listed
+  embedding/embeddable (views/rendered page)
+
+# An embedded album's height in pixels: its title, and a row per track.
+embed_tall = 64
+
+track_tall = 76
 
 fn editing _ _ none
   http/not_found
