@@ -24,7 +24,7 @@ pw=$(printf %s "$GMAIL_APP_PASSWORD" | tr -d ' ')
 name=$(printf %s "$GMAIL_ADDRESS" | sed 's/%/%25/g; s/+/%2B/g; s/@/%40/g')
 key=$(mktemp)
 trap 'rm -f "$key"' EXIT
-if ! curl -sf "$url" -o "$key"; then
+if ! curl -sfL "$url" -o "$key"; then
   echo "seal_mail: the server publishes no key at $url yet; no mail setting"
   exit 0
 fi

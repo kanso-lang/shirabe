@@ -5,11 +5,12 @@ Wants=network-online.target
 [Service]
 User=shirabe
 WorkingDirectory=/srv/shirabe/current
-# The address the app's mail links to. A server cloud-init makes now names
-# it in /etc/shirabe/env, which overrides this; this line is for the server
-# made before that, at the address it kept.
-Environment=SENRO_URL=https://178-105-197-4.sslip.io
 EnvironmentFile=/etc/shirabe/env
+# The site's address, deploy/domain: deploy/site.sh (run as root) points
+# Caddy at it and writes it to site.env, which overrides the address in
+# /etc/shirabe/env. The app's mail links and its passkeys use it.
+ExecStartPre=+/bin/sh /srv/shirabe/current/deploy/site.sh
+EnvironmentFile=-/etc/shirabe/site.env
 # How the app sends mail, decrypted by deploy/mail.sh (run as root, which
 # the `+` asks for) from the setting the release carries sealed. systemd
 # reads this file after ExecStartPre has written it. Without one, senro
