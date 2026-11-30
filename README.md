@@ -51,5 +51,5 @@ address in ten times an hour and everyone together a hundred times a day.
 
 Hetzner has no spending cap. Its console's Usage page sends an email
 warning when a project's month passes an amount, set on the shirabe
-project at $20. A warning stops nothing: a server costs money until it
+project at $25. A warning stops nothing: a server costs money until it
 is deleted, even switched off.
