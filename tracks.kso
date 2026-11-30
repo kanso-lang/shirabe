@@ -24,8 +24,8 @@ fn listed req db a
 
 # An album's tracks, first to last.
 fn in_order db album_id
-  track/paged db "album_id" album_id 1 album_most
-    .> (p -> effect (list/to_list (list/sort_by p.rows (r -> r.position))))
+  track/where db "album_id" album_id
+    .> (rows -> effect (list/to_list (list/sort_by rows (r -> r.position))))
 
 # A track's page is shared with its album, so it asks for no sign-in. It is
 # there for whoever may see the album, and its owner's buttons are for the
@@ -54,9 +54,6 @@ pub fn create req db album_id:int
   making = in_order db album_id .> numbered
   made_of = (w -> effect (made req album_id w))
   within req db album_id (making .> made_of)
-
-# More tracks than any album holds, so one page reads them all.
-album_most = 1000
 
 fn next rows
   last = list/fold rows 0 (n r -> if (r.position > n) r.position n)
