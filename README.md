@@ -29,9 +29,17 @@ the download against its sha256, and restarts the app on it. Nothing logs in
 to deploy.
 
 The server is set up on its first boot by `deploy/cloud-init.yml`: Postgres,
-Caddy in front of the app with a certificate for the server's `sslip.io`
-name, and the timer that pulls releases. The database password and the
-session secret are made there, at random, and never leave the server.
+Caddy in front of the app, and the timer that pulls releases. The database
+password and the session secret are made there, at random, and never leave
+the server.
+
+The site's address is `deploy/domain`, shirabe.xyz. Before the app starts,
+`deploy/site.sh` writes Caddy's configuration: the app at that address,
+with `www.` and the server's `sslip.io` name redirecting to it. Caddy
+fetches the certificates itself. The script gives the app the same
+address, which its mail links and its passkeys are made for, so a passkey
+made at another address does not work at this one. `deploy/site_test.sh`
+checks it.
 
 The app sends its mail through Gmail. The address and an app password are
 the repository's `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` Actions secrets.
