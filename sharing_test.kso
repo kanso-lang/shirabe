@@ -32,6 +32,9 @@ test_sharing = describe "an album" [
   it "keeps a private album's tracks from another account" unheard
   it "takes no track from another account" unadded
   it "is shared at an address of its own, as are its tracks" addressed
+  it "plays in another site's frame once public, as do its tracks" embedded
+  it "is not embedded while it is private" unembedded
+  it "offers its owner the code to embed it" offered_code
 ]
 
 fn hidden v
@@ -162,3 +165,34 @@ fn addressed v
 
 fn shapes o
   "{(text/split o.at "/")[2]} {(text/split o.track_at "/")[2]}"
+
+# A public album and its track, asked for as another site's frame asks:
+# each is its player alone, which any site may frame.
+fn embedded v
+  owned_album v
+    .> (o -> published o.visit o.at .> (w -> stranger w) .> (w -> framed w o))
+    .> (got -> effect (expect got . to (equal [framed_as framed_as])))
+
+fn framed v o
+  visit/get v "{o.at}?embed=1"
+    .> (a -> visit/get a "{o.track_at}?embed=1" .> (t -> effect [a t]))
+    .> (both -> effect (list/to_list (list/map both as_frame)))
+
+fn as_frame s
+  framing = visit/header s "content-security-policy"
+  sung = if (has? s.body "lullaby") "lullaby" "silence"
+  bare = if (has? s.body "navbar") "with the site" "alone"
+  "{s.status} {framing}, {sung}, {bare}"
+
+framed_as = "200 frame-ancestors *, lullaby, alone"
+
+fn unembedded v
+  owned_album v
+    .> (o -> stranger o.visit .> (w -> visit/get w "{o.at}?embed=1"))
+    .> (s -> effect (expect s.status . to (equal 404)))
+
+# The owner of a public album finds the frame to paste, pointing at it.
+fn offered_code v
+  owned_album v
+    .> (o -> published o.visit o.at .> (w -> visit/get w o.at))
+    .> (s -> effect (expect (has? s.body "?embed=1&quot;") . to (equal true)))

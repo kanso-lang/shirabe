@@ -1,0 +1,18 @@
+takes title href tracks
+doctype html
+html lang="en"
+  head
+    meta charset="utf-8"
+    meta name="viewport" content="width=device-width, initial-scale=1"
+    title = title
+    link rel="stylesheet" href="/stylesheets/application.css"
+  body.embed
+    p.embed-head
+      a.embed-title href=href target="_blank" = title
+      a.embed-credit href="/" target="_blank" 調 shirabe
+    ol.embed-tracks
+      each tracks t ->
+        li
+          span = t.title
+          if t.audio != ""
+            audio controls="controls" preload="none" src=(blob_path t.audio)

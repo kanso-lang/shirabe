@@ -183,3 +183,45 @@ a {
   position: absolute;
   left: -10000px;
 }
+
+/* An album or a track embedded in another site's page: the player alone,
+   with a link back to its page here. */
+body.embed {
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--bs-body-bg);
+}
+
+.embed-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.embed-title {
+  font-weight: 600;
+  color: var(--bs-body-color);
+}
+
+.embed-credit {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.embed-tracks {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.embed-tracks li {
+  margin-bottom: 0.5rem;
+}
+
+.embed audio {
+  display: block;
+  width: 100%;
+  height: 2.25rem;
+  margin-top: 0.25rem;
+}
