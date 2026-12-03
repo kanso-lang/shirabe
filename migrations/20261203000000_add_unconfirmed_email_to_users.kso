@@ -1,0 +1,9 @@
+import "kanso-lang/senro/models"
+
+# A new address an account has asked for and not yet confirmed, as Devise's
+# reconfirmable keeps it (`address`, kanso#2523).
+pub add_unconfirmed_email_to_users = [
+  (models/add_column "users" unconfirmed_email)
+]
+
+unconfirmed_email = models/column "unconfirmed_email" "text not null default ''"

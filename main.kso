@@ -1,4 +1,5 @@
 import "./account"
+import "./address"
 import "./admin"
 import "./album"
 import "./albums"

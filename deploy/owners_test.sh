@@ -1,8 +1,8 @@
 #!/bin/sh
 # Rows made before owners existed go to the first account that confirmed its
-# address, and a row that has an owner keeps it. Runs against the Postgres
-# that PGHOST, PGPORT and PGUSER name, in a database of its own. Run from the
-# repository's root:
+# address, named by its id, and a row that has an owner keeps it. Runs
+# against the Postgres that PGHOST, PGPORT and PGUSER name, in a database of
+# its own. Run from the repository's root:
 #
 #   sh deploy/owners_test.sh
 set -eu
@@ -18,7 +18,7 @@ create table tracks (id serial, owner text not null default '');
 insert into users (email, confirmed) values ('never@example.test', '');
 insert into users (email, confirmed) values ('first@example.test', '2026');
 insert into users (email, confirmed) values ('later@example.test', '2026');
-insert into artists (owner) values (''), ('later@example.test');
+insert into artists (owner) values (''), ('3');
 insert into albums (owner) values ('');
 insert into tracks (owner) values (''), ('');
 SQL
@@ -27,7 +27,7 @@ got=$(psql -tAc "select string_agg(owner, ',' order by id) from (
   select id, owner from artists union all
   select 100 + id, owner from albums union all
   select 200 + id, owner from tracks) o")
-want="first@example.test,later@example.test,first@example.test,first@example.test,first@example.test"
+want="2,3,2,2,2"
 if [ "$got" != "$want" ]; then
   echo "FAIL: owners are $got"
   exit 1
