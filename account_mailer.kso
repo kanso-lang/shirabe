@@ -10,9 +10,11 @@ import "std/time"
 # the signed link it carries, which starts with `mail/url_for`. Each letter
 # is queued on `db` and sent by the worker beside the server.
 #
-# The address the app's mail comes from. Change it to one the mail server
-# `SENRO_MAIL` names will send as.
-sender = "noreply@example.com"
+# The address the app's mail comes from, on the site's own domain. senro
+# also greets the mail server and names each message by its domain, so a
+# domain the site does not hold reads as spam. Gmail, which `SENRO_MAIL`
+# names, shows the account it signs in as in place of this address.
+sender = "Shirabe <noreply@shirabe.xyz>"
 
 # A link to a new password, bound to the digest the account keeps, so it
 # works once.
