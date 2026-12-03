@@ -1,7 +1,9 @@
 import "./admin"
+import "./unconfirmed_job"
 import "./user"
 import "./views"
 import "kanso-lang/senro/models"
+import "kanso-lang/senro/routes"
 import "kanso-lang/senro/web"
 import "std/list"
 import "std/net/http"
@@ -25,5 +27,36 @@ fn listed req app _
   user/newest app .> (rows -> effect (shown req rows))
 
 fn shown req rows
-  page = views/users_index_view (list/to_list rows)
+  page = views/users_index_view (list/to_list rows) (web/notice req)
   views/answer req 200 "Accounts" page
+
+# An admin sends an account that has not confirmed its address the link
+# again, as when the letter sent at sign-up never arrived. The account is
+# kept a day from now (`unconfirmed_job`). A confirmed account, or one that
+# is gone, is left alone.
+pub fn update req db id
+  app = models/as_app db
+  user/find app (web/viewer req) .> (u -> resending req app u id)
+
+fn resending _ _ none _
+  effect http/not_found
+
+fn resending req app u id
+  admin/find_by app "user_id" u.id .> (a -> resent req app a id)
+
+fn resent _ _ none _
+  effect http/not_found
+
+fn resent req app _ id
+  user/find app id .> (u -> sent_again req app u)
+
+fn sent_again _ _ none
+  effect (back "That account is gone.")
+
+fn sent_again req app u
+  return effect (back "{u.email} is confirmed already.") if u.confirmed != ""
+  unconfirmed_job/mailed req app "{u.id}" u.email
+    .> (_ -> effect (back "We have sent {u.email} the link again."))
+
+fn back told
+  web/redirect (routes/path_to "users/index") told

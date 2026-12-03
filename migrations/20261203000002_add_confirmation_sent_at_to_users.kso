@@ -1,0 +1,13 @@
+import "kanso-lang/senro/models"
+
+# The moment the last link to confirm an account's address was mailed, as
+# Devise's confirmable keeps it. An unconfirmed account is removed a day
+# after it (`unconfirmed_job`), so a link sent again keeps the account
+# another day.
+pub add_confirmation_sent_at_to_users = [
+  (models/add_column "users" confirmation_sent_at)
+]
+
+confirmation_sent_at = models/column "confirmation_sent_at" blank
+
+blank = "text not null default ''"
