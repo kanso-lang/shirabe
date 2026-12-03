@@ -26,7 +26,7 @@ type newcomer
 test_signing_in = describe "signing in" [
   around (visit/within signed connected)
   it "is asked of a stranger" turned_back
-  it "offers a password instead of a passkey" offered
+  it "takes a password or a passkey on one form" offered
   it "waits for the address to be confirmed" held_back
   it "is not begun by a program that fills every field" trapped
   it "is begun again at an address nobody confirmed for a day" lapsed
@@ -100,8 +100,15 @@ fn offered v
   visit/get v "/session/new"
     .> (v -> effect (expect (offers? v.body) . to (equal true)))
 
+# The one form holds a password field, the passkey button, and the address
+# field marked so a browser offers saved passkeys in its autofill.
 fn offers? body
-  length (text/split body "href=\"/session/new?with=password\"") > 1
+  wanted = [
+    "name=\"password\""
+    "data-passkey=\"get\""
+    "autocomplete=\"username webauthn\""
+  ]
+  list/all? wanted (w -> length (text/split body w) > 1)
 
 fn held_back v
   signed_up v address
