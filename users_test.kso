@@ -1,4 +1,5 @@
 import "./admin"
+import "./artist"
 import "./unconfirmed_job"
 import "./user"
 import "kanso-lang/senro/jobs"
@@ -27,7 +28,29 @@ test_accounts = describe "every account" [
   it "sends an account that has not confirmed the link again" resent
   it "keeps that account a day from the link sent last" kept_longer
   it "is mailed from the site's own address" from_site
+  it "counts what each account owns, and what no account owns" counted
 ]
+
+# The admin makes an artist, and an artist is kept whose owner names no
+# account, as a row would be that a migration could not match.
+fn counted v
+  joined v address
+    .> (w -> made_admin w address)
+    .> (w -> visit/post w "/artists" { "name":"mine" })
+    .> (w -> stray w)
+    .> (w -> visit/get w "/users")
+    .> (w -> effect (owned_lines w.body))
+    .> (s -> effect (expect s . to (equal "mine counted, stray counted")))
+
+fn stray v
+  lost = { "name":"lost" "owner":"gone@example.test" }
+  artist/create (models/as_app v.db) lost .> (_ -> effect v)
+
+fn owned_lines body
+  mine = has? body "1 artists, 0 albums, 0 tracks"
+  lost_one = has? body "“gone@example.test”: 1 artists, 0 albums, 0 tracks"
+  first = if mine "mine" "mine missing"
+  "{first} counted, {if lost_one "stray" "no stray"} counted"
 
 # Every letter comes from an address on the site's domain, which the mail
 # server is greeted with and each message is named by.
