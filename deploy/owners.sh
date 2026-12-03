@@ -3,7 +3,7 @@
 # shirabe.service, with the app's database settings from /etc/shirabe/env.
 # Artists, albums and tracks made before they had owners belong to the
 # first account that confirmed its address, which is the one that made
-# them. The app adds the `owner` columns as it starts, so this waits for
+# them, named by its id as a session names its viewer. The app adds the `owner` columns as it starts, so this waits for
 # them. A row that has an owner is left alone, so once every row has one
 # this changes nothing.
 set -eu
@@ -22,16 +22,16 @@ until [ "$(asked)" = 1 ]; do
 done
 psql -v ON_ERROR_STOP=1 -q <<'SQL'
 with first as (
-  select email from users where confirmed <> '' order by id limit 1
+  select id::text as id from users where confirmed <> '' order by id limit 1
 )
-update artists set owner = first.email from first where artists.owner = '';
+update artists set owner = first.id from first where artists.owner = '';
 with first as (
-  select email from users where confirmed <> '' order by id limit 1
+  select id::text as id from users where confirmed <> '' order by id limit 1
 )
-update albums set owner = first.email from first where albums.owner = '';
+update albums set owner = first.id from first where albums.owner = '';
 with first as (
-  select email from users where confirmed <> '' order by id limit 1
+  select id::text as id from users where confirmed <> '' order by id limit 1
 )
-update tracks set owner = first.email from first where tracks.owner = '';
+update tracks set owner = first.id from first where tracks.owner = '';
 SQL
 echo "shirabe owners: every row has an owner"

@@ -35,7 +35,25 @@ test_sharing = describe "an album" [
   it "plays in another site's frame once public, as do its tracks" embedded
   it "is not embedded while it is private" unembedded
   it "offers its owner the code to embed it" offered_code
+  it "stays its owner's when the owner's address changes" readdressed
 ]
+
+# The owner asks for a new address and follows the link mailed to it. A
+# session and every owner column name the account by its id, so the private
+# album is still the owner's (kanso#2523).
+fn readdressed v
+  owned_album v
+    .> (o -> moved o.visit .> (w -> visit/get w o.at))
+    .> (w -> effect (expect w.status . to (equal 200)))
+
+fn moved v
+  visit/patch v "/address" { "email":moved_to }
+    .> (w -> visit/mailed w .> (letters -> reconfirmed w letters))
+
+fn reconfirmed v letters
+  confirmed v (list/find letters (l -> l.to == moved_to))
+
+moved_to = "ada.elsewhere@example.test"
 
 fn hidden v
   owned_album v

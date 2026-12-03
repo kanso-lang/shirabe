@@ -1,0 +1,11 @@
+import "kanso-lang/senro/models"
+
+# An artist, album or track named its owner by the account's address, as a
+# session named its viewer. Sessions name the account by its id now, so the
+# address can change, and each owner becomes the id of the account whose
+# address it held (kanso#2523).
+pub owners_by_id = [
+  (models/repoint "artists" "owner" "users" "email")
+  (models/repoint "albums" "owner" "users" "email")
+  (models/repoint "tracks" "owner" "users" "email")
+]

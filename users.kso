@@ -10,7 +10,7 @@ import "std/net/http"
 # finds no such page.
 pub fn index req db
   app = models/as_app db
-  user/find_by app "email" (web/viewer req) .> (u -> asked req app u)
+  user/find app (web/viewer req) .> (u -> asked req app u)
 
 fn asked _ _ none
   effect http/not_found
