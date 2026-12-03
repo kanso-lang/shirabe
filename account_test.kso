@@ -12,13 +12,14 @@ type made
   password
 
 # A signed-in visitor's own account page: the address it signs in with, and
-# a new password chosen and shown once, after which the visitor is still
-# signed in. Passkeys are added and removed in a browser, which senro's
+# a new password chosen and shown in a form to save, after which the visitor
+# is still signed in. Passkeys are added and removed in a browser, which senro's
 # spec of its generated app drives.
 test_account = describe "the account page" [
   around (visit/within signed connected)
   it "names the address it signs in with" named
   it "shows a new password and keeps the sign-in" renewed
+  it "signs in with the new password once it is saved" renewed_saved
   it "is asked of a stranger" turned_back
 ]
 
@@ -32,6 +33,22 @@ fn renewed v
     .> (w -> visit/patch w "/account" {})
     .> (w -> still_in w (shown_password w.body))
 
+# The new password is the account's once its form is sent, and the sign-in
+# goes on with it.
+fn renewed_saved v
+  joined v address
+    .> (w -> visit/patch w "/account" {})
+    .> (w -> renewal_sent w (shown_password w.body))
+    .> (m -> visit/remove m.visit "/session" .> (w -> signed_back w m))
+    .> (w -> effect (expect w.status . to (equal 303)))
+
+fn renewal_sent v password
+  visit/patch v "/account" { "email":address "password":password }
+    .> (w -> effect (made w address password))
+
+fn signed_back v m
+  visit/post v "/session" { "email":m.email "password":m.password }
+
 fn still_in v password
   return err "no password was shown" if length password < 12
   visit/get v "/account" .> (w -> effect (expect w.status . to (equal 200)))
@@ -43,9 +60,15 @@ fn turned_back v
 fn joined v email
   signed_up v email .> signed_in
 
+# The page that makes the account shows its password in a form, and the
+# password is the account's once the form is sent (senro#180).
 fn signed_up v email
   visit/post v "/registration" { "email":email }
-    .> (w -> effect (made w email (shown_password w.body)))
+    .> (w -> password_saved w email (shown_password w.body))
+
+fn password_saved v email password
+  visit/patch v "/registration" { "email":email "password":password }
+    .> (w -> effect (made w email password))
 
 fn signed_in m
   visit/mailed m.visit

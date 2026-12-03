@@ -64,9 +64,15 @@ fn has? body part
 fn joined v email
   signed_up v email .> signed_in
 
+# The page that makes the account shows its password in a form, and the
+# password is the account's once the form is sent (senro#180).
 fn signed_up v email
   visit/post v "/registration" { "email":email }
-    .> (w -> effect (newcomer w email (shown_password w.body)))
+    .> (w -> password_saved w email (shown_password w.body))
+
+fn password_saved v email password
+  visit/patch v "/registration" { "email":email "password":password }
+    .> (w -> effect (newcomer w email password))
 
 fn signed_in m
   visit/mailed m.visit
