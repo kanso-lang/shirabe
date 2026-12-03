@@ -1,5 +1,7 @@
 import "./admin"
+import "./unconfirmed_job"
 import "./user"
+import "kanso-lang/senro/jobs"
 import "kanso-lang/senro/models"
 import "kanso-lang/senro/visit"
 import "std/expect"
@@ -22,7 +24,65 @@ test_accounts = describe "every account" [
   it "is listed for an admin, linked from their account page" listed
   it "is not there for an account that is not an admin" hidden
   it "is asked of a stranger" turned_back
+  it "sends an account that has not confirmed the link again" resent
+  it "keeps that account a day from the link sent last" kept_longer
 ]
+
+# An admin, and another account that has not confirmed its address.
+fn with_unconfirmed v
+  joined v address
+    .> (w -> made_admin w address)
+    .> (w -> visit/post w "/registration" { "email":other })
+
+fn resend v
+  app = models/as_app v.db
+  user/find_by app "email" other .> (u -> visit/patch v "/users/{u.id}" {})
+
+# The other account has had two letters: the one its sign-up sent and the
+# one the admin sent.
+fn resent v
+  with_unconfirmed v
+    .> (w -> resend w)
+    .> (w -> visit/mailed w)
+    .> (letters -> effect (to_other letters))
+    .> (n -> effect (expect n . to (equal 2)))
+
+fn to_other letters
+  length (list/to_list (list/select letters (l -> l.to == other)))
+
+# The jobs queued so far run as the worker runs them once their day is out:
+# all but the last leave the account, since a newer link was sent after
+# the one they were queued for, and the last, queued by the admin's, removes
+# it.
+fn kept_longer v
+  with_unconfirmed v
+    .> (w -> resend w)
+    .> (w -> jobs/queued_on w.db jobs/default_queue .> (q -> split_run w q))
+    .> (s -> effect (expect s . to (equal "kept, then gone")))
+
+# `jobs/queued_on` lists the newest first.
+fn split_run v queued
+  early = list/to_list (list/drop queued 1)
+  ran v early .> (_ -> held v) .> (kept -> last_run v queued kept)
+
+fn last_run v queued kept
+  ran v [queued[1]]
+    .> (_ -> held v)
+    .> (later -> effect "{word kept}, then {word later}")
+
+fn held v
+  user/find_by (models/as_app v.db) "email" other .> (u -> effect (u != none))
+
+fn word true
+  "kept"
+
+fn word false
+  "gone"
+
+fn ran v queued
+  return effect v if length queued == 0
+  rest = list/to_list (list/drop queued 1)
+  unconfirmed_job/perform v.db queued[1] .> (_ -> ran v rest)
 
 fn listed v
   joined v address

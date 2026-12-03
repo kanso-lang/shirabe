@@ -1,5 +1,7 @@
-takes rows
+takes rows notice
 h1.mb-1 Accounts
+if notice != ""
+  p.notice = notice
 p.lede.mb-4 {length rows} made, newest first.
 div.table-responsive
   table.table.align-middle
@@ -19,6 +21,9 @@ div.table-responsive
             if u.confirmed != ""
               | yes
             if u.confirmed == ""
-              span.text-secondary not yet
+              span.text-secondary.me-2 not yet
+              form.d-inline method="post" action=(path_to "users/update" u.id)
+                input type="hidden" name="_method" value="PATCH"
+                button.btn.btn-sm.btn-outline-secondary Send the link again
           td = u.sign_in_count
           td = u.last_sign_in_at
