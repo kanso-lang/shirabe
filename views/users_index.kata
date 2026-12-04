@@ -1,4 +1,4 @@
-takes rows notice
+takes rows lost notice
 h1.mb-1 Accounts
 if notice != ""
   p.notice = notice
@@ -12,18 +12,26 @@ div.table-responsive
         th Confirmed
         th Sign-ins
         th Last signed in
+        th Owns
     tbody
-      each rows u ->
+      each rows r ->
         tr
-          td = u.email
-          td = u.created_at
+          td = r.account.email
+          td = r.account.created_at
           td
-            if u.confirmed != ""
+            if r.account.confirmed != ""
               | yes
-            if u.confirmed == ""
+            if r.account.confirmed == ""
               span.text-secondary.me-2 not yet
-              form.d-inline method="post" action=(path_to "users/update" u.id)
+              form.d-inline method="post" action=(path_to "users/update" r.account.id)
                 input type="hidden" name="_method" value="PATCH"
                 button.btn.btn-sm.btn-outline-secondary Send the link again
-          td = u.sign_in_count
-          td = u.last_sign_in_at
+          td = r.account.sign_in_count
+          td = r.account.last_sign_in_at
+          td = r.owns
+if length lost > 0
+  h2.h4.mt-4 Owned by no account
+  p.text-secondary These rows are kept, and nobody can see them.
+  ul
+    each lost line ->
+      li = line

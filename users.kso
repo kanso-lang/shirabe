@@ -1,4 +1,7 @@
 import "./admin"
+import "./album"
+import "./artist"
+import "./track"
 import "./unconfirmed_job"
 import "./user"
 import "./views"
@@ -8,8 +11,15 @@ import "kanso-lang/senro/web"
 import "std/list"
 import "std/net/http"
 
-# Everyone who has made an account, newest first, for an admin. Anyone else
-# finds no such page.
+# An account as the page lists it, with how many artists, albums and
+# tracks it owns.
+type account_row
+  account
+  owns
+
+# Everyone who has made an account, newest first, for an admin, with what
+# each owns, and what is owned by no account: a row whose owner names no
+# account's id is kept but shown to nobody. Anyone else finds no such page.
 pub fn index req db
   app = models/as_app db
   user/find app (web/viewer req) .> (u -> asked req app u)
@@ -24,11 +34,54 @@ fn listed _ _ none
   effect http/not_found
 
 fn listed req app _
-  user/newest app .> (rows -> effect (shown req rows))
+  user/newest app .> (rows -> owned app .> (o -> effect (shown req rows o)))
 
-fn shown req rows
-  page = views/users_index_view (list/to_list rows) (web/notice req)
+# How many artists, albums and tracks each owner holds, as three maps from
+# the owner to a count.
+fn owned app
+  artist/all app .> (ar -> album/all app .> (al -> with_tracks app ar al))
+
+fn with_tracks app ar al
+  track/all app .> (tr -> effect [(tally ar) (tally al) (tally tr)])
+
+fn tally rows
+  list/fold rows {} (acc r -> put acc r.owner (count_in acc r.owner + 1))
+
+fn count_in acc owner
+  or_zero acc[owner]
+
+fn or_zero none
+  0
+
+fn or_zero n
+  n
+
+fn shown req rows tallies
+  each = (u -> account_row u (owns tallies "{u.id}"))
+  listed_rows = list/to_list (list/map rows each)
+  ids = list/to_list (list/map rows (u -> "{u.id}"))
+  lost = unowned tallies ids
+  page = views/users_index_view listed_rows lost (web/notice req)
   views/answer req 200 "Accounts" page
+
+fn owns tallies owner
+  counts = list/to_list (list/map tallies (t -> count_in t owner))
+  "{counts[1]} artists, {counts[2]} albums, {counts[3]} tracks"
+
+# Each owner no account holds, with what it owns.
+fn unowned tallies ids
+  owners = list/fold tallies {} (acc t -> owners_of acc t)
+  strays = list/select (keys owners) (o -> not list/any? ids (i -> i == o))
+  list/to_list (list/map strays (o -> "{shown_owner o}: {owns tallies o}"))
+
+fn owners_of acc t
+  list/fold (keys t) acc (a k -> put a k k)
+
+fn shown_owner ""
+  "no owner"
+
+fn shown_owner o
+  "“{o}”"
 
 # An admin sends an account that has not confirmed its address the link
 # again, as when the letter sent at sign-up never arrived. The account is
