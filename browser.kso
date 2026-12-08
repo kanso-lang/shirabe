@@ -1,6 +1,6 @@
+import "./views"
 import "kanso-lang/senro/browser"
 import "kanso-lang/senro/kata"
-import "./views"
 
 derive kata/views
 

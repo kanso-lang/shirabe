@@ -23,8 +23,10 @@ migrations as it starts.
 ## How it is deployed
 
 A push to `main` runs CI, which builds kanso at the commit `.kanso-version`
-pins, runs the tests, builds the release binary, and publishes it as a
-GitHub release. The server asks for the latest release once a minute, checks
+pins, runs the tests, builds the release binary and the browser module,
+and publishes them as a GitHub release. The browser module (`browser.kso`,
+built into `public/senro/` with the runtime it runs on) draws each page a
+browser opens from the bytes the server sends with the layout. The server asks for the latest release once a minute, checks
 the download against its sha256, and restarts the app on it. Nothing logs in
 to deploy.
 
