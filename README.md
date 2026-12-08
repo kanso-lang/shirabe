@@ -41,6 +41,19 @@ address, which its mail links and its passkeys are made for, so a passkey
 made at another address does not work at this one. `deploy/site_test.sh`
 checks it.
 
+The app answers `/up` when it is running and can reach Postgres, as Rails 8's
+health check does. On the server, `deploy/watch.sh` asks it every minute,
+from a timer that `deploy/watch_install.sh` installs as the app starts. Two
+misses in a row mean the app is hung or gone: the last 300 lines of its log
+are kept in `/var/lib/shirabe-watch/hung-<time>.log`, and the app is
+restarted. The watchdog also reads the log for errors, meaning a request
+answered 500, an error the app raised or a crash. It mails the admins about
+a restart or an error at most once every ten minutes, through the app's own
+mail setting. From outside, the `up` workflow asks the site's `/up` every
+ten minutes. A failed run means the site is down in a way the watchdog
+cannot mend, such as the server itself, and GitHub mails the failure.
+`deploy/watch_test.sh` runs the watchdog without a server.
+
 The app sends its mail through Gmail. The address and an app password are
 the repository's `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` Actions secrets.
 The server makes a key pair on its first start and serves the public half

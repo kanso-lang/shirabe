@@ -1,0 +1,16 @@
+import "kanso-lang/senro/visit"
+import "std/expect"
+import "std/spec"
+
+# /up, asked by the watchdog and the check from outside, who never sign in.
+# It goes through the sign-in wall as every page does, so this asks it of
+# the app the entry serves.
+test_up = describe "the health check" [
+  around (visit/within signed connected)
+  it "answers a stranger that the app is up" answered
+]
+
+fn answered v
+  visit/get v "/up"
+    .> (w -> effect "{w.status} {w.body}")
+    .> (s -> effect (expect s . to (equal "200 up")))

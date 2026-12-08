@@ -1,0 +1,13 @@
+import "./user"
+import "kanso-lang/senro/models"
+import "std/net/http"
+
+# Whether the app answers and reaches its database, as Rails 8's /up
+# answers: the watchdog on the server asks it every minute
+# (deploy/watch.sh), and a check from outside asks it every ten
+# (.github/workflows/up.yml). It reads the account with an id no row has,
+# so it costs one query and changes nothing.
+pub without_sign_in = ["show"]
+
+pub fn show _ db
+  user/find (models/as_app db) 0 .> (_ -> effect (http/text_page "up"))
