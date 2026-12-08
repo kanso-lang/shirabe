@@ -2,3 +2,4 @@
 *.ll
 /storage/
 /node_modules/
+/public/senro/
