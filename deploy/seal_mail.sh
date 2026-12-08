@@ -24,7 +24,10 @@ pw=$(printf %s "$GMAIL_APP_PASSWORD" | tr -d ' ')
 name=$(printf %s "$GMAIL_ADDRESS" | sed 's/%/%25/g; s/+/%2B/g; s/@/%40/g')
 key=$(mktemp)
 trap 'rm -f "$key"' EXIT
-if ! curl -sfL "$url" -o "$key"; then
+# The key comes from the running app, so a hung app must not hold the
+# release up: past `SHIRABE_SEAL_WAIT` seconds the release goes without a
+# new setting, and the server keeps the one it has (deploy/mail.sh).
+if ! curl -sfL -m "${SHIRABE_SEAL_WAIT:-20}" "$url" -o "$key"; then
   echo "seal_mail: the server publishes no key at $url yet; no mail setting"
   exit 0
 fi
