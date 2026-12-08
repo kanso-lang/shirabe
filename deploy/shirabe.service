@@ -6,6 +6,11 @@ Wants=network-online.target
 User=shirabe
 WorkingDirectory=/srv/shirabe/current
 EnvironmentFile=/etc/shirabe/env
+# Every Postgres session ends a statement after 30 seconds and a transaction
+# left idle after 60, so a query waiting on a lock gives its connection
+# back. senro sends PGOPTIONS as libpq does, and so does psql in the
+# scripts below.
+Environment="PGOPTIONS=-c statement_timeout=30s -c idle_in_transaction_session_timeout=60s"
 # The site's address, deploy/domain: deploy/site.sh (run as root) points
 # Caddy at it and writes it to site.env, which overrides the address in
 # /etc/shirabe/env. The app's mail links and its passkeys use it.
