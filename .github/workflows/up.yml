@@ -1,0 +1,24 @@
+name: up
+# Asks the live site's /up every ten minutes, from outside the server, so a
+# site that is down for any reason, the server and Caddy included, fails
+# this run, and GitHub mails the failure to whoever is watching the
+# repository's Actions. The watchdog on the server (deploy/watch.sh) restarts
+# a hung app on its own; this is for what it cannot see.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  up:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: the site at deploy/domain answers /up
+        run: |
+          site=$(cat deploy/domain)
+          for try in 1 2 3; do
+            if curl -fsS -m 20 "https://$site/up"; then exit 0; fi
+            sleep 20
+          done
+          echo "$site did not answer /up three times in a minute"
+          exit 1

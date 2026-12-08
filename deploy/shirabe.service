@@ -24,6 +24,7 @@ ExecStartPost=+/bin/sh /srv/shirabe/current/deploy/owners.sh
 # While there is no admin, the first confirmed account becomes one
 # (deploy/admins.sh).
 ExecStartPost=+/bin/sh /srv/shirabe/current/deploy/admins.sh
+ExecStartPost=+/bin/sh /srv/shirabe/current/deploy/watch_install.sh
 Restart=always
 RestartSec=2
 [Install]
