@@ -1,0 +1,9 @@
+import "kanso-lang/senro/browser"
+import "kanso-lang/senro/kata"
+import "./views"
+
+derive kata/views
+
+# The app's pages, drawn in the browser from the views kata wrote. A
+# component whose actions run there is listed in the brackets.
+browser/answer_pages [] views/rendered

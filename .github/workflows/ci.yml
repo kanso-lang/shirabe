@@ -31,19 +31,24 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       # The compiler is pinned, so a failure here is the app's own, and moving
       # the pin is a change of its own.
-      - name: the pinned kanso
+      - name: the pinned kanso's source
         run: |
           git clone https://github.com/kanso-lang/kanso /tmp/kanso
           cd /tmp/kanso && git checkout "$(cat $GITHUB_WORKSPACE/.kanso-version)"
-          cargo build --release
       # `kanso build --release` compiles through clang and links with lld.
-      - name: clang and lld
+      # wasm-ld and wasi-libc are there before kanso is built, so it builds
+      # its runtime for wasm32 into itself and writes it beside the browser
+      # module (kanso#2533).
+      - name: clang, lld, wasm-ld and wasi-libc
         run: |
           sh /tmp/kanso/scripts/apt_ready.sh
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends clang-19 lld-19
+          sudo apt-get install -y -qq --no-install-recommends clang-19 lld-19 wasi-libc
           sudo ln -sf /usr/bin/clang-19 /usr/local/bin/clang
           sudo ln -sf /usr/bin/ld.lld-19 /usr/local/bin/ld.lld
+          sudo ln -sf /usr/bin/wasm-ld-19 /usr/local/bin/wasm-ld
+      - name: the pinned kanso
+        run: cd /tmp/kanso && cargo build --release
       - name: senro, at the release hako.lock pins
         run: /tmp/kanso/target/release/kanso install .
       - name: the app's tests
@@ -52,6 +57,15 @@ jobs:
           KANSO=/tmp/kanso/target/release/kanso sh "$HOME/.hako/kanso-lang/senro@$senro/bin/senro" test
       - name: the release build
         run: /tmp/kanso/target/release/kanso build . --release
+      # The browser module draws the app's pages from its views, and the
+      # server then answers a page a browser opens with the layout and the
+      # page's bytes (kanso#2521). It is built into public/senro/, which the
+      # release carries.
+      - name: the browser module
+        run: |
+          senro=$(awk '$1 == "kanso-lang/senro" { print $3 }' hako.lock)
+          KANSO=/tmp/kanso/target/release/kanso sh "$HOME/.hako/kanso-lang/senro@$senro/browser/build.sh" .
+          ls -l public/senro/app.wasm public/senro/runtime.wasm public/senro/pages
       - name: the mail setting reaches the server sealed
         run: sh deploy/mail_test.sh
       - name: rows made before owners go to the first confirmed account
