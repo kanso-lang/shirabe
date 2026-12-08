@@ -4,7 +4,8 @@
 # The app answering restarts nothing. One miss restarts nothing; a second
 # restarts the app once and mails its log. Errors in the log are mailed,
 # and errors within ten minutes of a mail wait for the next. And
-# deploy/watch_install.sh writes the timer's units once. Run from the
+# deploy/watch_install.sh writes the timer's units once, and the first time
+# leaves the log from before it to be mailed. Run from the
 # repository's root:
 #
 #   sh deploy/watch_test.sh
@@ -52,8 +53,14 @@ run 2500
 check "a log without errors mails nothing" "$(count "$dir/mail" 'subject:')" 2
 
 mkdir "$dir/units"
+echo "GET /albums/1 200 in 1ms, the last line before the hang" > "$dir/log"
+export SHIRABE_WATCH_STATE="$dir/fresh"
 first=$(SHIRABE_UNITS="$dir/units" sh deploy/watch_install.sh)
 again=$(SHIRABE_UNITS="$dir/units" sh deploy/watch_install.sh)
+SHIRABE_NOW=5000 sh deploy/watch.sh > /dev/null
+check "the first install mails the log from before it" "$(count "$dir/mail" 'subject: shirabe.s watchdog is installed') $(count "$dir/mail" 'the last line before the hang')" "1 1"
+SHIRABE_NOW=6000 sh deploy/watch.sh > /dev/null
+check "and only once" "$(count "$dir/mail" 'subject: shirabe.s watchdog is installed')" 1
 check "the installer writes the timer" "$(ls "$dir/units" | tr '\n' ' ')" "shirabe-watch.service shirabe-watch.timer "
 check "and changes nothing the second time" "$(echo "$first" | grep -c changed) $(echo "$again" | grep -c changed || true)" "1 0"
 exit $fail

@@ -4,7 +4,22 @@
 # minute, and starts it. A unit already there and unchanged is left as it
 # is. It never fails, since a failure here would mark the app's own start
 # failed.
+#
+# The first time, before anything watched the app, it also leaves the last
+# 500 lines of the app's log for the watchdog to mail the admins, so the
+# log of whatever happened before the watchdog was there reaches them.
 units=${SHIRABE_UNITS:-/etc/systemd/system}
+state=${SHIRABE_WATCH_STATE:-/var/lib/shirabe-watch}
+journal=${SHIRABE_JOURNAL:-journalctl -u shirabe --no-pager -o short-iso}
+if [ ! -d "$state" ]; then
+  mkdir -p "$state"
+  {
+    echo "shirabe's watchdog is installed"
+    echo "The watchdog now watches shirabe. Before it did, the app's log ended:"
+    echo
+    sh -c "$journal -n 500" 2>&1
+  } > "$state/waiting"
+fi
 here=$(cd "$(dirname "$0")/.." && pwd)
 service="[Unit]
 Description=watch shirabe: restart it when /up does not answer, and mail its errors
