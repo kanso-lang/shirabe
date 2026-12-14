@@ -3,7 +3,8 @@
 # there or not, the log is a file, a restart and a mail are written down.
 # The app answering restarts nothing. One miss restarts nothing; a second
 # restarts the app once and mails its log. Errors in the log are mailed,
-# and errors within ten minutes of a mail wait for the next. And
+# and errors within ten minutes of a mail wait for the next, and a line
+# read twice is mailed once. And
 # deploy/watch_install.sh writes the timer's units once, and the first time
 # leaves the log from before it to be mailed. Run from the
 # repository's root:
@@ -51,6 +52,15 @@ check "naming the request" "$(count "$dir/mail" 'POST /albums 500 in 3ms')" 1
 echo "GET /up 200 in 0ms" > "$dir/log"
 run 2500
 check "a log without errors mails nothing" "$(count "$dir/mail" 'subject:')" 2
+
+# journalctl --since takes in the whole second it is given, which is the
+# second the last look began. The watchdog's own /up request is logged in
+# that second, so a line it wrote is read again a minute later.
+echo "GET /up 500 in 1ms" > "$dir/log"
+run 3200
+run 3260
+run 3900
+check "a line read twice is mailed once" "$(count "$dir/mail" 'GET /up 500 in 1ms')" 1
 
 mkdir "$dir/units"
 echo "GET /albums/1 200 in 1ms, the last line before the hang" > "$dir/log"

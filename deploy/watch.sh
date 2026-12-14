@@ -95,9 +95,16 @@ else
   fi
 fi
 
+# journalctl --since takes in the whole second it is given, the second the
+# last look began, and this script's own /up request is logged in that
+# second. So the errors read last time are kept, and a line among them is
+# not reported again.
 seen=$(cat "$state/seen" 2>/dev/null || echo $((now - 60)))
-errors=$(sh -c "$journal --since @$seen" 2>/dev/null |
+found=$(sh -c "$journal --since @$seen" 2>/dev/null |
   grep -E ' 500 in [0-9]+ms|error\[|panicked|unhandled|could not' || true)
+touch "$state/reported"
+errors=$(printf '%s\n' "$found" | grep -vxF -f "$state/reported" | grep . || true)
+printf '%s\n' "$found" > "$state/reported"
 echo "$now" > "$state/seen"
 if [ -n "$errors" ]; then
   {
