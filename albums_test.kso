@@ -1,5 +1,6 @@
 import "./given"
 import "kanso-lang/senro/visit"
+import "kanso-lang/senro/web"
 import "std/expect"
 import "std/spec"
 
@@ -55,9 +56,16 @@ fn gone v at
     .> (v -> visit/get v at)
     .> (v -> effect (expect v.status . to (equal 404)))
 
-# A artist for an example's albums to sit under, and the path to them.
+# An artist for an example's albums to sit under, and the path to them. One
+# that could not be made leaves no path to them.
 fn albums_path v
-  artist/create v.db given/artist .> (n -> effect "/artists/{n.id}/albums")
+  artist/create v.db given/artist .> (n -> effect (albums_of n))
+
+fn albums_of _:web/refused
+  "/no-artist"
+
+fn albums_of n
+  "/artists/{n.id}/albums"
 
 edited = put given/album "title" "bread"
 

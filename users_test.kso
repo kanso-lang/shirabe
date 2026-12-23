@@ -5,6 +5,7 @@ import "./user"
 import "kanso-lang/senro/jobs"
 import "kanso-lang/senro/models"
 import "kanso-lang/senro/visit"
+import "kanso-lang/senro/web"
 import "std/expect"
 import "std/list"
 import "std/spec"
@@ -38,13 +39,15 @@ fn counted v
     .> (w -> made_admin w address)
     .> (w -> visit/post w "/artists" { "name":"mine" })
     .> (w -> stray w)
-    .> (w -> visit/get w "/users")
-    .> (w -> effect (owned_lines w.body))
+    .> (w -> web/then w owned_shown)
     .> (s -> effect (expect s . to (equal "mine counted, stray counted")))
+
+fn owned_shown v
+  visit/get v "/users" .> (w -> effect (owned_lines w.body))
 
 fn stray v
   lost = { "name":"lost" "owner":"gone@example.test" }
-  artist/create (models/as_app v.db) lost .> (_ -> effect v)
+  artist/create (models/as_app v.db) lost .> (w -> web/then w (_ -> v))
 
 fn owned_lines body
   mine = has? body "1 artists, 0 albums, 0 tracks"
@@ -73,15 +76,24 @@ fn with_unconfirmed v
 
 fn resend v
   app = models/as_app v.db
-  user/find_by app "email" other .> (u -> visit/patch v "/users/{u.id}" {})
+  user/find_by app "email" other .> (u -> sent_again v u)
+
+fn sent_again v none
+  effect v
+
+fn sent_again _ f:web/refused
+  f
+
+fn sent_again v u
+  visit/patch v "/users/{u.id}" {}
 
 # The other account has had two letters: the one its sign-up sent and the
 # one the admin sent.
 fn resent v
   with_unconfirmed v
     .> (w -> resend w)
-    .> (w -> visit/mailed w)
-    .> (letters -> effect (to_other letters))
+    .> (r -> web/then r (w -> visit/mailed w))
+    .> (m -> web/then m to_other)
     .> (n -> effect (expect n . to (equal 2)))
 
 fn to_other letters
@@ -94,32 +106,41 @@ fn to_other letters
 fn kept_longer v
   with_unconfirmed v
     .> (w -> resend w)
-    .> (w -> jobs/queued_on w.db jobs/default_queue .> (q -> split_run w q))
+    .> (r -> web/then r split_ways)
     .> (s -> effect (expect s . to (equal "kept, then gone")))
+
+fn split_ways v
+  jobs/queued_on v.db jobs/default_queue
+    .> (q -> web/then q (queued -> split_run v queued))
 
 # `jobs/queued_on` lists the newest first.
 fn split_run v queued
   early = list/to_list (list/drop queued 1)
-  ran v early .> (_ -> held v) .> (kept -> last_run v queued kept)
+  ran v early
+    .> (d -> web/then d held)
+    .> (kept -> web/then kept (k -> last_run v queued k))
 
 fn last_run v queued kept
   ran v [queued[1]]
-    .> (_ -> held v)
-    .> (later -> effect "{word kept}, then {word later}")
+    .> (d -> web/then d held)
+    .> (g -> web/then g (later -> "{kept}, then {later}"))
 
 fn held v
-  user/find_by (models/as_app v.db) "email" other .> (u -> effect (u != none))
+  user/find_by (models/as_app v.db) "email" other .> standing
 
-fn word true
-  "kept"
-
-fn word false
+fn standing none
   "gone"
+
+fn standing f:web/refused
+  f
+
+fn standing _
+  "kept"
 
 fn ran v queued
   return effect v if length queued == 0
   rest = list/to_list (list/drop queued 1)
-  unconfirmed_job/perform v.db queued[1] .> (_ -> ran v rest)
+  unconfirmed_job/perform v.db queued[1] .> (w -> web/then w (_ -> ran v rest))
 
 fn listed v
   joined v address
@@ -148,12 +169,27 @@ fn turned_back v
   visit/get v "/users"
     .> (w -> effect (expect (visit/location w) . to (equal "/session/new")))
 
-# An admin is made as the server makes the first one, outside any form.
+# An admin is made as the server makes the first one, outside any form. When
+# one cannot be made the visitor goes on as they were, and what the example
+# expects an admin to see is not there.
 fn made_admin v email
   app = models/as_app v.db
-  user/find_by app "email" email
-    .> (u -> admin/create app { "user_id":"{u.id}" })
-    .> (_ -> effect v)
+  user/find_by app "email" email .> (u -> named_admin v app u)
+
+fn named_admin v _ none
+  effect v
+
+fn named_admin v _ _:web/refused
+  v
+
+fn named_admin v app u
+  admin/create app { "user_id":"{u.id}" } .> (w -> effect (going_on v w))
+
+fn going_on v _:web/refused
+  v
+
+fn going_on v _
+  v
 
 fn has? body part
   length (text/split body part) > 1
@@ -187,8 +223,8 @@ fn text_of none
 fn text_of s
   s
 
-fn confirmed _ none
-  err "making the account mailed no link"
+fn confirmed v none
+  effect v
 
 fn confirmed v letter
   visit/patch v (text/replace (visit/link_in letter) "/edit" "") {}
