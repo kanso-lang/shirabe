@@ -27,8 +27,8 @@ pub fn show req db
 pub fn update req db
   user/find db (web/viewer req) .> (u -> renewing req db u)
 
-fn renewing _ _ none
-  effect http/not_found
+fn renewing _ _ f:web/refused
+  f
 
 fn renewing req db u
   given = web/value (web/input req) "password"
@@ -53,7 +53,7 @@ fn saving req db u given
   pending = blank_if_none (web/session req)["pending"]
   return effect (unsaved req) if not passwords/matches? given pending
   user/update (models/as_app db) "{u.id}" { "digest":pending }
-    .> (_ -> effect (saved req u pending))
+    .> (w -> web/then w (_ -> saved req u pending))
 
 fn saved req u digest
   back = web/redirect "/account" "Your new password is saved."
@@ -71,20 +71,26 @@ fn blank_if_none v
 
 # The account's page, with a new challenge for adding a passkey, kept in the
 # session for the authenticator's answer to match.
-fn opened _ _ none _
-  effect http/not_found
+fn opened _ _ f:web/refused _
+  f
 
 # An admin's page also links to every account (`users`).
 fn opened req db u told
   admin/find_by (models/as_app db) "user_id" u.id
-    .> (a -> keyed req db u told (a != none))
+    .> (a -> keyed req db u told a)
+
+fn keyed _ _ _ _ f:web/refused
+  f
 
 fn keyed req db u told admin
   credential/where db "user_id" u.id
-    .> (owned -> passkeys/challenge .> (c -> answered req u owned c told admin))
+    .> (owned -> challenged req u owned told (admin != none))
 
-fn answered req u owned c told admin
-  effect (page req u owned c told admin)
+fn challenged _ _ f:web/refused _ _
+  f
+
+fn challenged req u owned told admin
+  passkeys/challenge .> (c -> effect (page req u owned c told admin))
 
 fn page req u owned c told admin
   notice = if (told == "") (web/notice req) told

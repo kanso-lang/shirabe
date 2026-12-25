@@ -6,7 +6,6 @@ import "kanso-lang/senro/models"
 import "kanso-lang/senro/routes"
 import "kanso-lang/senro/web"
 import "std/list"
-import "std/net/http"
 import "std/text"
 
 # A row of `tracks` belongs to an album, so its list and its form take the
@@ -16,16 +15,18 @@ pub fn index req db album_id:int
   album/find db album_id .> (a -> listed req db (own req a))
 
 # An album's tracks in their order on it.
-fn listed _ _ none
-  effect http/not_found
+fn listed _ _ f:web/refused
+  f
 
 fn listed req db a
   in_order db a.id .> (rows -> effect (listing req a rows))
 
 # An album's tracks, first to last.
 fn in_order db album_id
-  track/where db "album_id" album_id
-    .> (rows -> effect (list/to_list (list/sort_by rows (r -> r.position))))
+  track/where db "album_id" album_id .> (rows -> web/then rows sorted)
+
+fn sorted rows
+  list/to_list (list/sort_by rows (r -> r.position))
 
 # A track's page is shared with its album, so it asks for no sign-in. It is
 # there for whoever may see the album, and its owner's buttons are for the
@@ -35,8 +36,8 @@ pub without_sign_in = ["show"]
 pub fn show req db id:int
   track/find (models/as_app db) id .> (r -> heard req db r)
 
-fn heard _ _ none
-  effect http/not_found
+fn heard _ _ f:web/refused
+  f
 
 fn heard req db r
   album/find db r.album_id .> (a -> effect (shown req a r))
@@ -51,7 +52,7 @@ pub fn create req db album_id:int
   theirs = put (sent (web/input req)) "owner" (web/viewer req)
   given = put theirs "album_id" "{album_id}"
   numbered = (rows -> track/create db (put given "position" (next rows)))
-  making = in_order db album_id .> numbered
+  making = in_order db album_id .> (r -> web/then r numbered)
   made_of = (w -> effect (made req album_id w))
   within req db album_id (making .> made_of)
 
@@ -69,29 +70,29 @@ pub fn update req db id:int
     .> (w -> effect (changed req id w))
 
 pub fn destroy _ db id:int
-  track/find db id .> (r -> removing db id r .> (w -> effect (gone r w)))
+  track/find db id .> (r -> web/then r (a -> removed db a))
 
 # `then` when the album is there and the viewer's own, and a 404 when it is
 # not: a public album is listened to, and only its owner adds to it.
 fn within req db id then
   album/find db id .> (found -> held (own req found) then)
 
-# The album when it is the viewer's, or none.
-fn own _ none
-  none
+# The album when it is the viewer's, or a 404.
+fn own _ f:web/refused
+  f
 
 fn own req a
-  if (a.owner == web/viewer req) a none
+  if (a.owner == web/viewer req) a web/absent
 
-fn held none _
-  effect http/not_found
+fn held f:web/refused _
+  f
 
 fn held _ then
   then
 
 # A write to a track that is not the viewer's finds nothing.
-fn updating _ _ _ none
-  effect web/absent
+fn updating _ _ _ f:web/refused
+  f
 
 # A track dragged to another place on its album sends only that place;
 # its form sends its title and audio.
@@ -108,21 +109,27 @@ fn sent_to db _ _ r to
 # the order they had, closing the gap it left.
 fn moved db r to
   in_order db r.album_id
-    .> (rows -> renumbered db (placed (others rows r.id) r to))
-    .> (_ -> effect r)
+    .> (o -> web/then o (rows -> renumbered db (order rows r to)))
+    .> (w -> web/then w (_ -> r))
+
+fn order rows r to
+  placed (others rows r.id) r (between 1 (length rows) to)
+
+fn between low high n
+  return low if n < low
+  if (n > high) high n
 
 fn others rows id
   list/to_list (list/reject rows (x -> x.id == id))
 
-fn placed rest r to
-  at = list/max [1 (list/min [to (length rest + 1)])]
+fn placed rest r at
   ahead = list/to_list (list/take rest (at - 1))
   after = list/to_list (list/drop rest (at - 1))
   list/concat (push ahead r) after
 
 fn renumbered db rows
   places = list/to_list (list/take list/naturals (length rows))
-  each = (so_far n -> so_far .> (_ -> renumber db rows[n] n))
+  each = (so_far n -> so_far .> (s -> web/then s (_ -> renumber db rows[n] n)))
   list/fold places (effect 0) each
 
 fn renumber _ none _
@@ -132,17 +139,18 @@ fn renumber db r n
   return effect 0 if r.position == n
   track/update db r.id { "position":"{n}" }
 
-fn removing _ _ none
-  effect web/absent
-
-fn removing db id _
-  track/destroy db id
+fn removed db r
+  back = listed_path r.album_id
+  track/destroy db r.id .> (w -> web/then w (_ -> web/redirect back))
 
 fn listed_path album_id
   routes/path_to "tracks/index" album_id
 
 fn shown_path id
   routes/path_to "tracks/show" id
+
+fn listing _ _ f:web/refused
+  f
 
 fn listing req a rows
   as_json = track/track_attributes
@@ -152,8 +160,8 @@ fn listing req a rows
   views/answer req 200 "Tracks" page
 
 # A track is there for whoever may see its album.
-fn shown _ none _
-  http/not_found
+fn shown _ f:web/refused _
+  f
 
 fn shown req a record
   attributes = track/track_attributes record
@@ -173,42 +181,30 @@ fn embedded record
 # An embedded track's height in pixels: its title and its player.
 embed_tall = 110
 
-fn editing _ _ none
-  http/not_found
+fn editing _ _ f:web/refused
+  f
 
 fn editing req id record
   form req (shown_path id) "PATCH" (filled record) {} 200
 
-fn made req album_id w:models/invalid
+fn made req album_id w:web/invalid
   path = listed_path album_id
   form req path "POST" (filled w.record) w.problems 422
 
-fn made _ _ w:web/denied
-  web/refusal w
+fn made _ _ f:web/refused
+  f
 
 fn made _ _ w
   web/redirect (shown_path w.id)
 
-fn changed req id w:models/invalid
+fn changed req id w:web/invalid
   form req (shown_path id) "PATCH" (filled w.record) w.problems 422
 
-fn changed _ _ w:web/denied
-  web/refusal w
-
-fn changed _ _ w:web/absent
-  web/refusal w
+fn changed _ _ f:web/refused
+  f
 
 fn changed _ id _
   web/redirect (shown_path id)
-
-fn gone _ w:web/denied
-  web/refusal w
-
-fn gone _ w:web/absent
-  web/refusal w
-
-fn gone r _
-  web/redirect (listed_path r.album_id)
 
 # The form a track is made and changed with: its fields as typed, and the
 # problem with each, if any.

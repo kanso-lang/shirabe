@@ -132,8 +132,8 @@ fn text_of none
 fn text_of s
   s
 
-fn confirmed _ none
-  err "making the account mailed no link"
+fn confirmed v none
+  effect v
 
 fn confirmed v letter
   visit/patch v (text/replace (visit/link_in letter) "/edit" "") {}
