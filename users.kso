@@ -9,7 +9,6 @@ import "kanso-lang/senro/models"
 import "kanso-lang/senro/routes"
 import "kanso-lang/senro/web"
 import "std/list"
-import "std/net/http"
 
 # An account as the page lists it, with how many artists, albums and
 # tracks it owns.

@@ -6,7 +6,6 @@ import "kanso-lang/senro/models"
 import "kanso-lang/senro/routes"
 import "kanso-lang/senro/web"
 import "std/list"
-import "std/net/http"
 import "std/text"
 
 # A row of `tracks` belongs to an album, so its list and its form take the

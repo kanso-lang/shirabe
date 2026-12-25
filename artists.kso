@@ -4,7 +4,6 @@ import "kanso-lang/senro/models"
 import "kanso-lang/senro/routes"
 import "kanso-lang/senro/web"
 import "std/list"
-import "std/net/http"
 
 pub fn index req db
   number = models/page_number (web/value (web/query req) "page")
