@@ -21,40 +21,41 @@ test_tracks = describe "tracks" [
 ]
 
 fn listed v
-  tracks_path v
-    .> (at -> visit/get v at)
-    .> (v -> effect (expect v.status . to (equal 200)))
+  at = tracks_path v
+  v2 = visit/get v at
+  expect v2.status . to (equal 200)
 
 fn made v
-  tracks_path v
-    .> (at -> visit/post v at given/track)
-    .> (v -> visit/followed v)
-    .> (v -> effect (expect v.body . to (contain "milk")))
+  at = tracks_path v
+  v2 = visit/post v at given/track
+  v3 = visit/followed v2
+  expect v3.body . to (contain "milk")
 
 # Nobody types a track's place: the second one added is track 2.
 fn appended v
-  tracks_path v
-    .> (at -> visit/post v at given/track .> (w -> visit/post w at given/track))
-    .> (v -> visit/followed v)
-    .> (v -> effect (expect v.body . to (contain "Track 2")))
+  at = tracks_path v
+  w = visit/post v at given/track
+  v2 = visit/post w at given/track
+  v3 = visit/followed v2
+  expect v3.body . to (contain "Track 2")
 
 # Three tracks, and the third dragged to the top, as the page sends it:
 # only its new place. The list then starts with it, and the first is now
 # second.
 fn reordered v
-  tracks_path v
-    .> (at -> topped v at)
-    .> (v -> effect (expect (listed_first v.body) . to (equal "cadenza")))
+  at = tracks_path v
+  v2 = topped v at
+  expect (listed_first v2.body) . to (equal "cadenza")
 
 fn topped v at
-  three v at
-    .> (w -> visit/patch w (visit/location w) to_top)
-    .> (w -> visit/get w at)
+  w = three v at
+  w2 = visit/patch w (visit/location w) to_top
+  visit/get w2 at
 
 fn three v at
-  visit/post v at (titled "aubade")
-    .> (w -> visit/post w at (titled "barcarolle"))
-    .> (w -> visit/post w at (titled "cadenza"))
+  w = visit/post v at (titled "aubade")
+  w2 = visit/post w at (titled "barcarolle")
+  visit/post w2 at (titled "cadenza")
 
 fn titled t
   put given/track "title" t
@@ -81,34 +82,34 @@ fn text_of t
   t
 
 fn changed v
-  tracks_path v
-    .> (at -> visit/post v at given/track)
-    .> (v -> visit/patch v (visit/location v) edited)
-    .> (v -> visit/followed v)
-    .> (v -> effect (expect v.body . to (contain "bread")))
+  at = tracks_path v
+  v2 = visit/post v at given/track
+  v3 = visit/patch v2 (visit/location v2) edited
+  v4 = visit/followed v3
+  expect v4.body . to (contain "bread")
 
 fn refused v
-  tracks_path v
-    .> (at -> visit/post v at broken)
-    .> (v -> effect (expect v.status . to (equal 422)))
+  at = tracks_path v
+  v2 = visit/post v at broken
+  expect v2.status . to (equal 422)
 
 fn removed v
-  tracks_path v
-    .> (at -> visit/post v at given/track)
-    .> (v -> gone v (visit/location v))
+  at = tracks_path v
+  v2 = visit/post v at given/track
+  gone v2 (visit/location v2)
 
 fn gone v at
-  visit/remove v at
-    .> (v -> visit/get v at)
-    .> (v -> effect (expect v.status . to (equal 404)))
+  v2 = visit/remove v at
+  v3 = visit/get v2 at
+  expect v3.status . to (equal 404)
 
 # An album for an example's tracks to sit under, and the path to them. An
 # album belongs to an artist, so the artist is made first. One that could
 # not be made leaves no path to them.
 fn tracks_path v
-  artist/create v.db given/artist
-    .> (a -> album_in v a)
-    .> (n -> effect (tracks_of n))
+  a = artist/create v.db given/artist
+  n = album_in v a
+  tracks_of n
 
 fn album_in _ f:web/refused
   f
