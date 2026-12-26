@@ -15,7 +15,7 @@ div.table-responsive
         th Owns
     tbody
       each rows r ->
-        tr
+        tr key=r.account.id
           td = r.account.email
           td = r.account.created_at
           td

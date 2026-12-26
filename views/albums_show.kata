@@ -13,7 +13,7 @@ if mine and row.public != 1
   p.text-secondary.mb-4 Private: only you can see it. Edit it to make it public.
 ol.list-group.list-group-numbered.mb-4
   each tracks t ->
-    li.list-group-item.py-3
+    li.list-group-item.py-3 key=t.id
       span = t.title
       if t.audio != ""
         audio.w-100.mt-2.d-block controls="controls" preload="none" src=(blob_path t.audio)

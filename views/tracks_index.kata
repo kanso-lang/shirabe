@@ -6,6 +6,6 @@ div.d-flex.align-items-end.justify-content-between.mb-4
   a.btn.btn-primary href=(path_to "tracks/new" album_id) New track
 ol.list-group.list-group-numbered data-reorder="tracks"
   each rows r ->
-    li.list-group-item.track data-path=(path_to "tracks/show" r.id)
+    li.list-group-item.track key=r.id data-path=(path_to "tracks/show" r.id)
       span.handle title="Drag to reorder" ⠿
       a href=(path_to "tracks/show" r.id) = r.title

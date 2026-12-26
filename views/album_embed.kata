@@ -12,7 +12,7 @@ html lang="en"
       a.embed-credit href="/" target="_blank" 調 shirabe
     ol.embed-tracks
       each tracks t ->
-        li
+        li key=t.id
           span = t.title
           if t.audio != ""
             audio controls="controls" preload="none" src=(blob_path t.audio)
