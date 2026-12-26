@@ -24,57 +24,58 @@ test_account = describe "the account page" [
 ]
 
 fn named v
-  joined v address
-    .> (w -> visit/get w "/account")
-    .> (w -> effect (expect w.body . to (contain "Signed in as {address}")))
+  w = joined v address
+  w2 = visit/get w "/account"
+  expect w2.body . to (contain "Signed in as {address}")
 
 fn renewed v
-  joined v address
-    .> (w -> visit/patch w "/account" {})
-    .> (w -> still_in w (shown_password w.body))
+  w = joined v address
+  w2 = visit/patch w "/account" {}
+  still_in w2 (shown_password w2.body)
 
 # The new password is the account's once its form is sent, and the sign-in
 # goes on with it.
 fn renewed_saved v
-  joined v address
-    .> (w -> visit/patch w "/account" {})
-    .> (w -> renewal_sent w (shown_password w.body))
-    .> (m -> visit/remove m.visit "/session" .> (w -> signed_back w m))
-    .> (w -> effect (expect w.status . to (equal 303)))
+  w = joined v address
+  w2 = visit/patch w "/account" {}
+  m = renewal_sent w2 (shown_password w2.body)
+  w3 = visit/remove m.visit "/session"
+  w4 = signed_back w3 m
+  expect w4.status . to (equal 303)
 
 fn renewal_sent v password
-  visit/patch v "/account" { "email":address "password":password }
-    .> (w -> effect (made w address password))
+  w = visit/patch v "/account" { "email":address "password":password }
+  made w address password
 
 fn signed_back v m
   visit/post v "/session" { "email":m.email "password":m.password }
 
 fn still_in v password
   whole = length password >= 12
-  visit/get v "/account"
-    .> (w -> effect (expect [w.status whole] . to (equal [200 true])))
+  w = visit/get v "/account"
+  expect [w.status whole] . to (equal [200 true])
 
 fn turned_back v
-  visit/get v "/account"
-    .> (w -> effect (expect (visit/location w) . to (equal "/session/new")))
+  w = visit/get v "/account"
+  expect (visit/location w) . to (equal "/session/new")
 
 fn joined v email
-  signed_up v email .> signed_in
+  signed_in (signed_up v email)
 
 # The page that makes the account shows its password in a form, and the
 # password is the account's once the form is sent (senro#180).
 fn signed_up v email
-  visit/post v "/registration" { "email":email }
-    .> (w -> password_saved w email (shown_password w.body))
+  w = visit/post v "/registration" { "email":email }
+  password_saved w email (shown_password w.body)
 
 fn password_saved v email password
-  visit/patch v "/registration" { "email":email "password":password }
-    .> (w -> effect (made w email password))
+  w = visit/patch v "/registration" { "email":email "password":password }
+  made w email password
 
 fn signed_in m
-  visit/mailed m.visit
-    .> (letters -> confirmed m.visit (list/find letters (l -> l.to == m.email)))
-    .> (v -> visit/post v "/session" { "email":m.email "password":m.password })
+  letters = visit/mailed m.visit
+  v = confirmed m.visit (list/find letters (l -> l.to == m.email))
+  visit/post v "/session" { "email":m.email "password":m.password }
 
 fn shown_password body
   after = text/split body "<code class=\"password\">"
@@ -88,7 +89,7 @@ fn text_of s
   s
 
 fn confirmed v none
-  effect v
+  v
 
 fn confirmed v letter
   visit/patch v (text/replace (visit/link_in letter) "/edit" "") {}
