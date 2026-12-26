@@ -12,18 +12,21 @@ import "std/text"
 # album's id and nest under it: `index` answers GET /albums/:album_id/tracks.
 # A track's own pages are shallow: /tracks/:id finds it by its id.
 pub fn index req db album_id:int
-  album/find db album_id .> (a -> listed req db (own req a))
+  a = album/find db album_id
+  listed req db (own req a)
 
 # An album's tracks in their order on it.
 fn listed _ _ f:web/refused
   f
 
 fn listed req db a
-  in_order db a.id .> (rows -> effect (listing req a rows))
+  rows = in_order db a.id
+  listing req a rows
 
 # An album's tracks, first to last.
 fn in_order db album_id
-  track/where db "album_id" album_id .> (rows -> web/then rows sorted)
+  rows = track/where db "album_id" album_id
+  web/then rows sorted
 
 fn sorted rows
   list/to_list (list/sort_by rows (r -> r.position))
@@ -34,48 +37,53 @@ fn sorted rows
 pub without_sign_in = ["show"]
 
 pub fn show req db id:int
-  track/find (models/as_app db) id .> (r -> heard req db r)
+  r = track/find (models/as_app db) id
+  heard req db r
 
 fn heard _ _ f:web/refused
   f
 
 fn heard req db r
-  album/find db r.album_id .> (a -> effect (shown req a r))
+  a = album/find db r.album_id
+  shown req a r
 
 pub fn new req db album_id:int
   path = listed_path album_id
-  within req db album_id (effect (form req path "POST" blank {} 200))
+  within req db album_id (() -> form req path "POST" blank {} 200)
 
 # A new track goes after the album's last, so an album plays in the order
 # its tracks were added, and nobody types a number.
 pub fn create req db album_id:int
   theirs = put (sent (web/input req)) "owner" (web/viewer req)
   given = put theirs "album_id" "{album_id}"
-  numbered = (rows -> track/create db (put given "position" (next rows)))
-  making = in_order db album_id .> (r -> web/then r numbered)
-  made_of = (w -> effect (made req album_id w))
-  within req db album_id (making .> made_of)
+  within req db album_id (() -> made req album_id (numbered db album_id given))
+
+fn numbered db album_id given
+  last = (rows -> track/create db (put given "position" (next rows)))
+  web/then (in_order db album_id) last
 
 fn next rows
   last = list/fold rows 0 (n r -> if (r.position > n) r.position n)
   "{last + 1}"
 
 pub fn edit req db id:int
-  track/find db id .> (r -> effect (editing req id r))
+  r = track/find db id
+  editing req id r
 
 pub fn update req db id:int
   f = web/input req
-  track/find db id
-    .> (r -> updating db id f r)
-    .> (w -> effect (changed req id w))
+  r = track/find db id
+  w = updating db id f r
+  changed req id w
 
 pub fn destroy _ db id:int
-  track/find db id .> (r -> web/then r (a -> removed db a))
+  r = track/find db id
+  web/then r (a -> removed db a)
 
-# `then` when the album is there and the viewer's own, and a 404 when it is
+# What `then` answers when the album is the viewer's own, or a 404 when it is
 # not: a public album is listened to, and only its owner adds to it.
 fn within req db id then
-  album/find db id .> (found -> held (own req found) then)
+  held (own req (album/find db id)) then
 
 # The album when it is the viewer's, or a 404.
 fn own _ f:web/refused
@@ -88,7 +96,7 @@ fn held f:web/refused _
   f
 
 fn held _ then
-  then
+  then ()
 
 # A write to a track that is not the viewer's finds nothing.
 fn updating _ _ _ f:web/refused
@@ -108,9 +116,9 @@ fn sent_to db _ _ r to
 # The album's tracks renumbered with this one at `to`, and the others in
 # the order they had, closing the gap it left.
 fn moved db r to
-  in_order db r.album_id
-    .> (o -> web/then o (rows -> renumbered db (order rows r to)))
-    .> (w -> web/then w (_ -> r))
+  o = in_order db r.album_id
+  w = web/then o (rows -> renumbered db (order rows r to))
+  web/then w (_ -> r)
 
 fn order rows r to
   placed (others rows r.id) r (between 1 (length rows) to)
@@ -129,19 +137,20 @@ fn placed rest r at
 
 fn renumbered db rows
   places = list/to_list (list/take list/naturals (length rows))
-  each = (so_far n -> so_far .> (s -> web/then s (_ -> renumber db rows[n] n)))
-  list/fold places (effect 0) each
+  each = (so_far n -> web/then so_far (_ -> renumber db rows[n] n))
+  list/fold places 0 each
 
 fn renumber _ none _
-  effect 0
+  0
 
 fn renumber db r n
-  return effect 0 if r.position == n
+  return 0 if r.position == n
   track/update db r.id { "position":"{n}" }
 
 fn removed db r
   back = listed_path r.album_id
-  track/destroy db r.id .> (w -> web/then w (_ -> web/redirect back))
+  w = track/destroy db r.id
+  web/then w (_ -> web/redirect back)
 
 fn listed_path album_id
   routes/path_to "tracks/index" album_id

@@ -7,31 +7,37 @@ import "std/list"
 
 pub fn index req db
   number = models/page_number (web/value (web/query req) "page")
-  artist/paged db number per_page .> (p -> effect (listing req p))
+  p = artist/paged db number per_page
+  listing req p
 
 # How many rows a page of the list shows.
 per_page = 25
 
 pub fn show req db id:int
-  artist/find db id .> (r -> effect (shown req r))
+  r = artist/find db id
+  shown req r
 
 pub fn new req _
   path = routes/path_to "artists/create"
-  effect (form req path "POST" blank {} 200)
+  form req path "POST" blank {} 200
 
 pub fn create req db
   given = put (picked (web/input req)) "owner" (web/viewer req)
-  artist/create db given .> (w -> effect (made req w))
+  w = artist/create db given
+  made req w
 
 pub fn edit req db id:int
-  artist/find db id .> (r -> effect (editing req id r))
+  r = artist/find db id
+  editing req id r
 
 pub fn update req db id:int
   given = picked (web/input req)
-  artist/update db id given .> (w -> effect (changed req id w))
+  w = artist/update db id given
+  changed req id w
 
 pub fn destroy _ db id:int
-  artist/destroy db id .> (w -> effect (gone w))
+  w = artist/destroy db id
+  gone w
 
 fn listing _ f:web/refused
   f

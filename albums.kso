@@ -15,9 +15,8 @@ import "std/net/http"
 # or make.
 pub fn index req db artist_id:int
   number = models/page_number (web/value (web/query req) "page")
-  asked = album/paged db "artist_id" artist_id number per_page
-  listing_of = (p -> effect (listing req artist_id p))
-  within db artist_id (asked .> listing_of)
+  asked = (() -> album/paged db "artist_id" artist_id number per_page)
+  within db artist_id (() -> listing req artist_id (asked ()))
 
 # How many rows a page of the list shows.
 per_page = 25
@@ -30,7 +29,8 @@ pub without_sign_in = ["show"]
 # An album's own pages are shallow: /albums/:id finds it by its id, and only
 # its list and its form nest under the artist.
 pub fn show req db id:int
-  album/find db id .> (r -> album_page req db r)
+  r = album/find db id
+  album_page req db r
 
 fn album_page _ _ f:web/refused
   f
@@ -38,8 +38,8 @@ fn album_page _ _ f:web/refused
 # The album with its tracks first to last, each to be played where it
 # stands, and its owner's buttons for the owner alone.
 fn album_page req db r
-  track/where (models/as_app db) "album_id" r.id
-    .> (rows -> effect (played req r rows))
+  rows = track/where (models/as_app db) "album_id" r.id
+  played req r rows
 
 fn played _ _ f:web/refused
   f
@@ -49,36 +49,36 @@ fn played req r rows
 
 pub fn new req db artist_id:int
   path = listed_path artist_id
-  within db artist_id (effect (form req path "POST" blank {} 200))
+  within db artist_id (() -> form req path "POST" blank {} 200)
 
 pub fn create req db artist_id:int
   theirs = put (picked (web/input req)) "owner" (web/viewer req)
   given = put theirs "artist_id" "{artist_id}"
-  making = album/create db given
-  made_of = (w -> effect (made req artist_id w))
-  within db artist_id (making .> made_of)
+  within db artist_id (() -> made req artist_id (album/create db given))
 
 pub fn edit req db id:int
-  album/find db id .> (r -> effect (editing req id r))
+  r = album/find db id
+  editing req id r
 
 pub fn update req db id:int
   given = picked (web/input req)
-  album/find db id
-    .> (r -> updating db id given r)
-    .> (w -> effect (changed req id w))
+  r = album/find db id
+  w = updating db id given r
+  changed req id w
 
 pub fn destroy _ db id:int
-  album/find db id .> (r -> web/then r (a -> removed db a))
+  r = album/find db id
+  web/then r (a -> removed db a)
 
-# `then` when the artist is there, and a 404 when it is not.
+# What `then` answers when the artist is there, or a 404.
 fn within db id then
-  artist/find db id .> (found -> held found then)
+  held (artist/find db id) then
 
 fn held f:web/refused _
   f
 
 fn held _ then
-  then
+  then ()
 
 # A write to an album that is not there finds nothing.
 fn updating _ _ _ f:web/refused
@@ -89,7 +89,8 @@ fn updating db id given _
 
 fn removed db r
   back = listed_path r.artist_id
-  album/destroy db r.id .> (w -> web/then w (_ -> web/redirect back))
+  w = album/destroy db r.id
+  web/then w (_ -> web/redirect back)
 
 fn listed_path artist_id
   routes/path_to "albums/index" artist_id

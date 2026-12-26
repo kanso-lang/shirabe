@@ -42,13 +42,15 @@ test_sharing = describe "an album" [
 # session and every owner column name the account by its id, so the private
 # album is still the owner's (kanso#2523).
 fn readdressed v
-  owned_album v
-    .> (o -> moved o.visit .> (w -> visit/get w o.at))
-    .> (w -> effect (expect w.status . to (equal 200)))
+  o = owned_album v
+  w = moved o.visit
+  w2 = visit/get w o.at
+  expect w2.status . to (equal 200)
 
 fn moved v
-  visit/patch v "/address" { "email":moved_to }
-    .> (w -> visit/mailed w .> (letters -> reconfirmed w letters))
+  w = visit/patch v "/address" { "email":moved_to }
+  letters = visit/mailed w
+  reconfirmed w letters
 
 fn reconfirmed v letters
   confirmed v (list/find letters (l -> l.to == moved_to))
@@ -56,70 +58,71 @@ fn reconfirmed v letters
 moved_to = "ada.elsewhere@example.test"
 
 fn hidden v
-  owned_album v
-    .> (o -> stranger o.visit .> (w -> visit/get w o.at))
-    .> (s -> effect (expect s.status . to (equal 404)))
+  o = owned_album v
+  w = stranger o.visit
+  s = visit/get w o.at
+  expect s.status . to (equal 404)
 
 fn shared v
-  owned_album v
-    .> (o -> made_public o.visit o.at)
-    .> (s -> effect (expect s.body . to (contain "lullaby")))
+  o = owned_album v
+  s = made_public o.visit o.at
+  expect s.body . to (contain "lullaby")
 
 # The album made public with its own form, then asked for by a stranger.
 fn made_public v at
-  visit/patch v at (put given/album "public" "1")
-    .> (w -> stranger w)
-    .> (w -> visit/get w at)
+  w = visit/patch v at (put given/album "public" "1")
+  w2 = stranger w
+  visit/get w2 at
 
 # The album is public, so the other account can see it; it is the owner's
 # rule that refuses the change.
 fn kept v
-  owned_album v
-    .> (o -> tried_by_another o.visit o.at)
-    .> (s -> effect (expect s.status . to (equal 403)))
+  o = owned_album v
+  s = tried_by_another o.visit o.at
+  expect s.status . to (equal 403)
 
 # Another account, signed in, sends the album's own form to change it.
 fn tried_by_another v at
-  visit/patch v at (put given/album "public" "1")
-    .> (w -> stranger w)
-    .> (w -> joined w other)
-    .> (o -> visit/patch o at (put given/album "title" "stolen"))
+  w = visit/patch v at (put given/album "public" "1")
+  w2 = stranger w
+  o = joined w2 other
+  visit/patch o at (put given/album "title" "stolen")
 
 # The owner, signed in, with an artist, an album and a track on it called
 # "lullaby".
 fn owned_album v
-  joined v address
-    .> (w -> visit/post w "/artists" given/artist)
-    .> (w -> visit/post w "{visit/location w}/albums" given/album)
-    .> (w -> with_track w (visit/location w))
+  w = joined v address
+  w2 = visit/post w "/artists" given/artist
+  w3 = visit/post w2 "{visit/location w2}/albums" given/album
+  with_track w3 (visit/location w3)
 
 fn with_track v at
   album_id = text_of (list/last (text/split at "/"))
   sung = put given/track "title" "lullaby"
-  visit/post v "/albums/{album_id}/tracks" sung
-    .> (w -> effect (owned w at (visit/location w)))
+  w = visit/post v "/albums/{album_id}/tracks" sung
+  owned w at (visit/location w)
 
 # The owner's browser signed out: nobody signed in.
 fn stranger v
   visit/remove v "/session"
 
 fn joined v email
-  signed_up v email .> signed_in
+  signed_in (signed_up v email)
 
 # The page that makes the account shows its password in a form, and the
 # password is the account's once the form is sent (senro#180).
 fn signed_up v email
-  visit/post v "/registration" { "email":email }
-    .> (w -> password_saved w email (shown_password w.body))
+  w = visit/post v "/registration" { "email":email }
+  password_saved w email (shown_password w.body)
 
 fn password_saved v email password
-  visit/patch v "/registration" { "email":email "password":password }
-    .> (w -> effect (made w email password))
+  w = visit/patch v "/registration" { "email":email "password":password }
+  made w email password
 
 fn signed_in m
-  visit/mailed m.visit
-    .> (letters -> confirmed m.visit (list/find letters (l -> l.to == m.email)))
-    .> (v -> visit/post v "/session" { "email":m.email "password":m.password })
+  letters = visit/mailed m.visit
+  v = confirmed m.visit (list/find letters (l -> l.to == m.email))
+  visit/post v "/session" { "email":m.email "password":m.password }
 
 fn shown_password body
   after = text/split body "<code class=\"password\">"
@@ -133,7 +136,7 @@ fn text_of s
   s
 
 fn confirmed v none
-  effect v
+  v
 
 fn confirmed v letter
   visit/patch v (text/replace (visit/link_in letter) "/edit" "") {}
@@ -145,9 +148,11 @@ other = "grace@example.test"
 # A track's page is shared with its album: a stranger hears it, and sees
 # neither Edit nor Delete.
 fn heard v
-  owned_album v
-    .> (o -> published o.visit o.at .> (w -> stranger w) .> (w -> o_track w o))
-    .> (s -> effect (expect (heard_as s) . to (equal "200 lullaby, no delete")))
+  o = owned_album v
+  w = published o.visit o.at
+  w2 = stranger w
+  s = o_track w2 o
+  expect (heard_as s) . to (equal "200 lullaby, no delete")
 
 fn o_track v o
   visit/get v o.track_at
@@ -163,20 +168,25 @@ fn has? body part
 # A private album's track is no more there for another account than the
 # album is.
 fn unheard v
-  owned_album v
-    .> (o -> stranger o.visit .> (w -> joined w other) .> (w -> o_track w o))
-    .> (s -> effect (expect s.status . to (equal 404)))
+  o = owned_album v
+  w = stranger o.visit
+  w2 = joined w other
+  s = o_track w2 o
+  expect s.status . to (equal 404)
 
 # Another account cannot add a track to a public album that is not theirs.
 fn unadded v
-  owned_album v
-    .> (o -> published o.visit o.at .> (w -> stranger w) .> (w -> adding w o))
-    .> (s -> effect (expect s.status . to (equal 404)))
+  o = owned_album v
+  w = published o.visit o.at
+  w2 = stranger w
+  s = adding w2 o
+  expect s.status . to (equal 404)
 
 fn adding v o
   album_id = text_of (list/last (text/split o.at "/"))
   stolen = put given/track "title" "stolen"
-  joined v other .> (w -> visit/post w "/albums/{album_id}/tracks" stolen)
+  w = joined v other
+  visit/post w "/albums/{album_id}/tracks" stolen
 
 fn published v at
   visit/patch v at (put given/album "public" "1")
@@ -184,8 +194,8 @@ fn published v at
 # An album's page and a track's page are found by their ids alone, so the
 # link a listener is sent is short and names no artist.
 fn addressed v
-  owned_album v
-    .> (o -> effect (expect (shapes o) . to (equal "albums tracks")))
+  o = owned_album v
+  expect (shapes o) . to (equal "albums tracks")
 
 fn shapes o
   "{(text/split o.at "/")[2]} {(text/split o.track_at "/")[2]}"
@@ -193,14 +203,17 @@ fn shapes o
 # A public album and its track, asked for as another site's frame asks:
 # each is its player alone, which any site may frame.
 fn embedded v
-  owned_album v
-    .> (o -> published o.visit o.at .> (w -> stranger w) .> (w -> framed w o))
-    .> (got -> effect (expect got . to (equal [framed_as framed_as])))
+  o = owned_album v
+  w = published o.visit o.at
+  w2 = stranger w
+  got = framed w2 o
+  expect got . to (equal [framed_as framed_as])
 
 fn framed v o
-  visit/get v "{o.at}?embed=1"
-    .> (a -> visit/get a "{o.track_at}?embed=1" .> (t -> effect [a t]))
-    .> (both -> effect (list/to_list (list/map both as_frame)))
+  a = visit/get v "{o.at}?embed=1"
+  t = visit/get a "{o.track_at}?embed=1"
+  both = [a t]
+  list/to_list (list/map both as_frame)
 
 fn as_frame s
   framing = visit/header s "content-security-policy"
@@ -211,12 +224,14 @@ fn as_frame s
 framed_as = "200 frame-ancestors *, lullaby, alone"
 
 fn unembedded v
-  owned_album v
-    .> (o -> stranger o.visit .> (w -> visit/get w "{o.at}?embed=1"))
-    .> (s -> effect (expect s.status . to (equal 404)))
+  o = owned_album v
+  w = stranger o.visit
+  s = visit/get w "{o.at}?embed=1"
+  expect s.status . to (equal 404)
 
 # The owner of a public album finds the frame to paste, pointing at it.
 fn offered_code v
-  owned_album v
-    .> (o -> published o.visit o.at .> (w -> visit/get w o.at))
-    .> (s -> effect (expect (has? s.body "?embed=1&quot;") . to (equal true)))
+  o = owned_album v
+  w = published o.visit o.at
+  s = visit/get w o.at
+  expect (has? s.body "?embed=1&quot;") . to (equal true)

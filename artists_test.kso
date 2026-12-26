@@ -15,25 +15,27 @@ test_artists = describe "artists" [
 ]
 
 fn listed v
-  visit/get v "/artists" .> (v -> effect (expect v.status . to (equal 200)))
+  v2 = visit/get v "/artists"
+  expect v2.status . to (equal 200)
 
 fn made v
-  visit/post v "/artists" given/artist
-    .> (v -> visit/followed v)
-    .> (v -> effect (expect v.body . to (contain "milk")))
+  v2 = visit/post v "/artists" given/artist
+  v3 = visit/followed v2
+  expect v3.body . to (contain "milk")
 
 fn changed v
-  visit/post v "/artists" given/artist
-    .> (v -> visit/patch v (visit/location v) edited)
-    .> (v -> visit/followed v)
-    .> (v -> effect (expect v.body . to (contain "bread")))
+  v2 = visit/post v "/artists" given/artist
+  v3 = visit/patch v2 (visit/location v2) edited
+  v4 = visit/followed v3
+  expect v4.body . to (contain "bread")
 
 fn removed v
-  visit/post v "/artists" given/artist .> (v -> gone v (visit/location v))
+  v2 = visit/post v "/artists" given/artist
+  gone v2 (visit/location v2)
 
 fn gone v at
-  visit/remove v at
-    .> (v -> visit/get v at)
-    .> (v -> effect (expect v.status . to (equal 404)))
+  v2 = visit/remove v at
+  v3 = visit/get v2 at
+  expect v3.status . to (equal 404)
 
 edited = put given/artist "name" "bread"

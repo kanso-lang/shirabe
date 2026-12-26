@@ -16,7 +16,8 @@ import "std/net/http"
 # singular resource, /account, found by the viewer the session names, so
 # nobody reaches another's.
 pub fn show req db
-  user/find db (web/viewer req) .> (u -> opened req db u "")
+  u = user/find db (web/viewer req)
+  opened req db u ""
 
 # A new password, which the app chooses (kanso#2515). Asking for one shows
 # it in a form a password manager offers to save, and keeps only its digest
@@ -25,7 +26,8 @@ pub fn show req db
 # digest and signs in again with it, since a new password ends every sign-in
 # made with the old (senro#180).
 pub fn update req db
-  user/find db (web/viewer req) .> (u -> renewing req db u)
+  u = user/find db (web/viewer req)
+  renewing req db u
 
 fn renewing _ _ f:web/refused
   f
@@ -33,10 +35,12 @@ fn renewing _ _ f:web/refused
 fn renewing req db u
   given = web/value (web/input req) "password"
   return saving req db u given if given != ""
-  passwords/chosen .> (p -> offered req u p)
+  p = passwords/chosen ()
+  offered req u p
 
 fn offered req u password
-  passwords/digested password .> (d -> effect (shown req u password d))
+  d = passwords/digested password
+  shown req u password d
 
 fn shown req u password d
   heading = "Your new password"
@@ -51,9 +55,9 @@ renewed_told = "Save it in your password manager. It takes over once saved."
 # The password the form sent, set when it is the one the app offered.
 fn saving req db u given
   pending = blank_if_none (web/session req)["pending"]
-  return effect (unsaved req) if not passwords/matches? given pending
-  user/update (models/as_app db) "{u.id}" { "digest":pending }
-    .> (w -> web/then w (_ -> saved req u pending))
+  return unsaved req if not passwords/matches? given pending
+  w = user/update (models/as_app db) "{u.id}" { "digest":pending }
+  web/then w (_ -> saved req u pending)
 
 fn saved req u digest
   back = web/redirect "/account" "Your new password is saved."
@@ -76,21 +80,22 @@ fn opened _ _ f:web/refused _
 
 # An admin's page also links to every account (`users`).
 fn opened req db u told
-  admin/find_by (models/as_app db) "user_id" u.id
-    .> (a -> keyed req db u told a)
+  a = admin/find_by (models/as_app db) "user_id" u.id
+  keyed req db u told a
 
 fn keyed _ _ _ _ f:web/refused
   f
 
 fn keyed req db u told admin
-  credential/where db "user_id" u.id
-    .> (owned -> challenged req u owned told (admin != none))
+  owned = credential/where db "user_id" u.id
+  challenged req u owned told (admin != none)
 
 fn challenged _ _ f:web/refused _ _
   f
 
 fn challenged req u owned told admin
-  passkeys/challenge .> (c -> effect (page req u owned c told admin))
+  c = passkeys/challenge ()
+  page req u owned c told admin
 
 fn page req u owned c told admin
   notice = if (told == "") (web/notice req) told

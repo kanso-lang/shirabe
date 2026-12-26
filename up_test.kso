@@ -11,6 +11,6 @@ test_up = describe "the health check" [
 ]
 
 fn answered v
-  visit/get v "/up"
-    .> (w -> effect "{w.status} {w.body}")
-    .> (s -> effect (expect s . to (equal "200 up")))
+  w = visit/get v "/up"
+  s = "{w.status} {w.body}"
+  expect s . to (equal "200 up")

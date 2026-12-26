@@ -11,7 +11,7 @@ import "std/net/http"
 pub without_sign_in = ["show"]
 
 pub fn show _ db
-  user/count_of (models/as_app db) "id" 0 .> told
+  told (user/count_of (models/as_app db) "id" 0)
 
 fn told f:web/refused
   f
