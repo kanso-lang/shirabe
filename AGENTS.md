@@ -4,7 +4,7 @@ shirabe is a music app at https://shirabe.xyz, written in kanso with the senro
 web framework. `README.md` says how to run it and how it is deployed.
 
 How the work is run (the tracker, merging, the writing voice, a failing spec
-before every fix) is written once, in kanso's `AGENTS.md` and `.agents/rules/`.
+before every fix) is written once, in kanso's `AGENTS.md`.
 Those rules hold here too: clone https://github.com/kanso-lang/kanso and read
 them. What is unfinished across the repositories is in kanso's
 `design/handoff.md`, while that file exists. senro's rules are in
