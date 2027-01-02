@@ -131,8 +131,8 @@ fn sent_again _ _ f:web/refused
 
 fn sent_again req app u
   return back "{u.email} is confirmed already." if u.confirmed != ""
-  unconfirmed_job/mailed req app "{u.id}" u.email
-  back "We have sent {u.email} the link again."
+  reply = back "We have sent {u.email} the link again."
+  unconfirmed_job/mailed req app "{u.id}" u.email >> reply
 
 fn back told
   web/redirect (routes/path_to "users/index") told
