@@ -1,33 +1,33 @@
 import "./given"
 import "kanso-lang/senro/visit"
-import "std/expect"
-import "std/spec"
+import e "std/expect"
+import s "std/spec"
 
 # The artists, asked for as a browser asks. `senro test` runs these against
 # the test database, and each example runs in a transaction that is rolled
 # back, so none of them sees what another wrote.
-test_artists = describe "artists" [
-  around (visit/within routes connected)
-  it "are listed" listed
-  it "are made from the form and shown" made
-  it "are changed from the form" changed
-  it "are gone once removed" removed
+test_artists = s/describe "artists" [
+  s/around (visit/within routes connected)
+  s/it "are listed" listed
+  s/it "are made from the form and shown" made
+  s/it "are changed from the form" changed
+  s/it "are gone once removed" removed
 ]
 
 fn listed v
   v2 = visit/get v "/artists"
-  expect v2.status . to (equal 200)
+  e/expect v2.status . e/to (e/equal 200)
 
 fn made v
   v2 = visit/post v "/artists" given/artist
   v3 = visit/followed v2
-  expect v3.body . to (contain "milk")
+  e/expect v3.body . e/to (e/contain "milk")
 
 fn changed v
   v2 = visit/post v "/artists" given/artist
   v3 = visit/patch v2 (visit/location v2) edited
   v4 = visit/followed v3
-  expect v4.body . to (contain "bread")
+  e/expect v4.body . e/to (e/contain "bread")
 
 fn removed v
   v2 = visit/post v "/artists" given/artist
@@ -36,6 +36,6 @@ fn removed v
 fn gone v at
   v2 = visit/remove v at
   v3 = visit/get v2 at
-  expect v3.status . to (equal 404)
+  e/expect v3.status . e/to (e/equal 404)
 
 edited = put given/artist "name" "bread"

@@ -1,16 +1,16 @@
 import "kanso-lang/senro/visit"
-import "std/expect"
-import "std/spec"
+import e "std/expect"
+import s "std/spec"
 
 # /up, asked by the watchdog and the check from outside, who never sign in.
 # It goes through the sign-in wall as every page does, so this asks it of
 # the app the entry serves.
-test_up = describe "the health check" [
-  around (visit/within signed connected)
-  it "answers a stranger that the app is up" answered
+test_up = s/describe "the health check" [
+  s/around (visit/within signed connected)
+  s/it "answers a stranger that the app is up" answered
 ]
 
 fn answered v
   w = visit/get v "/up"
   s = "{w.status} {w.body}"
-  expect s . to (equal "200 up")
+  e/expect s . e/to (e/equal "200 up")

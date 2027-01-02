@@ -1,8 +1,8 @@
 import "./given"
 import "kanso-lang/senro/visit"
-import "std/expect"
+import e "std/expect"
 import "std/list"
-import "std/spec"
+import s "std/spec"
 import "std/text"
 
 # A visit just after making an account: the address, and the password the
@@ -23,19 +23,19 @@ type owned
 # who has not signed in, and another account. The owner makes an artist, an
 # album and a track; the album is private until the owner makes it public,
 # and nobody else can change it.
-test_sharing = describe "an album" [
-  around (visit/within signed connected)
-  it "is hidden from a stranger while it is private" hidden
-  it "is shown with its tracks once its owner makes it public" shared
-  it "is not changed by another account" kept
-  it "plays its tracks to a stranger once public, with no Delete" heard
-  it "keeps a private album's tracks from another account" unheard
-  it "takes no track from another account" unadded
-  it "is shared at an address of its own, as are its tracks" addressed
-  it "plays in another site's frame once public, as do its tracks" embedded
-  it "is not embedded while it is private" unembedded
-  it "offers its owner the code to embed it" offered_code
-  it "stays its owner's when the owner's address changes" readdressed
+test_sharing = s/describe "an album" [
+  s/around (visit/within signed connected)
+  s/it "is hidden from a stranger while it is private" hidden
+  s/it "is shown with its tracks once its owner makes it public" shared
+  s/it "is not changed by another account" kept
+  s/it "plays its tracks to a stranger once public, with no Delete" heard
+  s/it "keeps a private album's tracks from another account" unheard
+  s/it "takes no track from another account" unadded
+  s/it "is shared at an address of its own, as are its tracks" addressed
+  s/it "plays in another site's frame once public, as do its tracks" embedded
+  s/it "is not embedded while it is private" unembedded
+  s/it "offers its owner the code to embed it" offered_code
+  s/it "stays its owner's when the owner's address changes" readdressed
 ]
 
 # The owner asks for a new address and follows the link mailed to it. A
@@ -45,7 +45,7 @@ fn readdressed v
   o = owned_album v
   w = moved o.visit
   w2 = visit/get w o.at
-  expect w2.status . to (equal 200)
+  e/expect w2.status . e/to (e/equal 200)
 
 fn moved v
   w = visit/patch v "/address" { "email":moved_to }
@@ -61,12 +61,12 @@ fn hidden v
   o = owned_album v
   w = stranger o.visit
   s = visit/get w o.at
-  expect s.status . to (equal 404)
+  e/expect s.status . e/to (e/equal 404)
 
 fn shared v
   o = owned_album v
   s = made_public o.visit o.at
-  expect s.body . to (contain "lullaby")
+  e/expect s.body . e/to (e/contain "lullaby")
 
 # The album made public with its own form, then asked for by a stranger.
 fn made_public v at
@@ -79,7 +79,7 @@ fn made_public v at
 fn kept v
   o = owned_album v
   s = tried_by_another o.visit o.at
-  expect s.status . to (equal 403)
+  e/expect s.status . e/to (e/equal 403)
 
 # Another account, signed in, sends the album's own form to change it.
 fn tried_by_another v at
@@ -152,7 +152,7 @@ fn heard v
   w = published o.visit o.at
   w2 = stranger w
   s = o_track w2 o
-  expect (heard_as s) . to (equal "200 lullaby, no delete")
+  e/expect (heard_as s) . e/to (e/equal "200 lullaby, no delete")
 
 fn o_track v o
   visit/get v o.track_at
@@ -172,7 +172,7 @@ fn unheard v
   w = stranger o.visit
   w2 = joined w other
   s = o_track w2 o
-  expect s.status . to (equal 404)
+  e/expect s.status . e/to (e/equal 404)
 
 # Another account cannot add a track to a public album that is not theirs.
 fn unadded v
@@ -180,7 +180,7 @@ fn unadded v
   w = published o.visit o.at
   w2 = stranger w
   s = adding w2 o
-  expect s.status . to (equal 404)
+  e/expect s.status . e/to (e/equal 404)
 
 fn adding v o
   album_id = text_of (list/last (text/split o.at "/"))
@@ -195,7 +195,7 @@ fn published v at
 # link a listener is sent is short and names no artist.
 fn addressed v
   o = owned_album v
-  expect (shapes o) . to (equal "albums tracks")
+  e/expect (shapes o) . e/to (e/equal "albums tracks")
 
 fn shapes o
   "{(text/split o.at "/")[2]} {(text/split o.track_at "/")[2]}"
@@ -207,7 +207,7 @@ fn embedded v
   w = published o.visit o.at
   w2 = stranger w
   got = framed w2 o
-  expect got . to (equal [framed_as framed_as])
+  e/expect got . e/to (e/equal [framed_as framed_as])
 
 fn framed v o
   a = visit/get v "{o.at}?embed=1"
@@ -227,11 +227,11 @@ fn unembedded v
   o = owned_album v
   w = stranger o.visit
   s = visit/get w "{o.at}?embed=1"
-  expect s.status . to (equal 404)
+  e/expect s.status . e/to (e/equal 404)
 
 # The owner of a public album finds the frame to paste, pointing at it.
 fn offered_code v
   o = owned_album v
   w = published o.visit o.at
   s = visit/get w o.at
-  expect (has? s.body "?embed=1&quot;") . to (equal true)
+  e/expect (has? s.body "?embed=1&quot;") . e/to (e/equal true)
