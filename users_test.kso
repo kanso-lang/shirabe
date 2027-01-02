@@ -6,9 +6,9 @@ import "kanso-lang/senro/jobs"
 import "kanso-lang/senro/models"
 import "kanso-lang/senro/visit"
 import "kanso-lang/senro/web"
-import "std/expect"
+import e "std/expect"
 import "std/list"
-import "std/spec"
+import s "std/spec"
 import "std/text"
 
 # A visit just after making an account: the address, and the password the
@@ -21,15 +21,15 @@ type newcomer
 # The page of every account, at /users, for an admin: an account with a row
 # in `admins`. An admin reaches it from their account page. Any other
 # account finds no such page, and a stranger is asked to sign in.
-test_accounts = describe "every account" [
-  around (visit/within signed connected)
-  it "is listed for an admin, linked from their account page" listed
-  it "is not there for an account that is not an admin" hidden
-  it "is asked of a stranger" turned_back
-  it "sends an account that has not confirmed the link again" resent
-  it "keeps that account a day from the link sent last" kept_longer
-  it "is mailed from the site's own address" from_site
-  it "counts what each account owns, and what no account owns" counted
+test_accounts = s/describe "every account" [
+  s/around (visit/within signed connected)
+  s/it "is listed for an admin, linked from their account page" listed
+  s/it "is not there for an account that is not an admin" hidden
+  s/it "is asked of a stranger" turned_back
+  s/it "sends an account that has not confirmed the link again" resent
+  s/it "keeps that account a day from the link sent last" kept_longer
+  s/it "is mailed from the site's own address" from_site
+  s/it "counts what each account owns, and what no account owns" counted
 ]
 
 # The admin makes an artist, and an artist is kept whose owner names no
@@ -40,7 +40,7 @@ fn counted v
   w3 = visit/post w2 "/artists" { "name":"mine" }
   w4 = stray w3
   s = web/then w4 owned_shown
-  expect s . to (equal "mine counted, stray counted")
+  e/expect s . e/to (e/equal "mine counted, stray counted")
 
 fn owned_shown v
   w = visit/get v "/users"
@@ -62,7 +62,7 @@ fn owned_lines body
 fn from_site v
   w = with_unconfirmed v
   letters = visit/mailed w
-  expect (strays letters) . to (equal 0)
+  e/expect (strays letters) . e/to (e/equal 0)
 
 # The letters sent from any other address.
 fn strays letters
@@ -97,7 +97,7 @@ fn resent v
   r = resend w
   m = web/then r (w -> visit/mailed w)
   n = web/then m to_other
-  expect n . to (equal 2)
+  e/expect n . e/to (e/equal 2)
 
 fn to_other letters
   length (list/to_list (list/select letters (l -> l.to == other)))
@@ -110,7 +110,7 @@ fn kept_longer v
   w = with_unconfirmed v
   r = resend w
   s = web/then r split_ways
-  expect s . to (equal "kept, then gone")
+  e/expect s . e/to (e/equal "kept, then gone")
 
 fn split_ways v
   q = jobs/queued_on v.db jobs/default_queue
@@ -153,7 +153,7 @@ fn listed v
   w4 = visit/get w3 "/users"
   a = visit/get w4 "/account"
   s = seen w4 a
-  expect s . to (equal "200 both, linked")
+  e/expect s . e/to (e/equal "200 both, linked")
 
 fn seen users account
   both = has? users.body address and has? users.body other
@@ -165,7 +165,7 @@ fn hidden v
   w2 = visit/get w "/users"
   a = visit/get w2 "/account"
   s = unseen w2 a
-  expect s . to (equal "404, unlinked")
+  e/expect s . e/to (e/equal "404, unlinked")
 
 fn unseen users account
   linked = has? account.body "Every account"
@@ -173,7 +173,7 @@ fn unseen users account
 
 fn turned_back v
   w = visit/get v "/users"
-  expect (visit/location w) . to (equal "/session/new")
+  e/expect (visit/location w) . e/to (e/equal "/session/new")
 
 # An admin is made as the server makes the first one, outside any form. When
 # one cannot be made the visitor goes on as they were, and what the example

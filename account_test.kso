@@ -1,7 +1,7 @@
 import "kanso-lang/senro/visit"
-import "std/expect"
+import e "std/expect"
 import "std/list"
-import "std/spec"
+import s "std/spec"
 import "std/text"
 
 # A visit just after making an account: the address, and the password the
@@ -15,18 +15,18 @@ type made
 # a new password chosen and shown in a form to save, after which the visitor
 # is still signed in. Passkeys are added and removed in a browser, which senro's
 # spec of its generated app drives.
-test_account = describe "the account page" [
-  around (visit/within signed connected)
-  it "names the address it signs in with" named
-  it "shows a new password and keeps the sign-in" renewed
-  it "signs in with the new password once it is saved" renewed_saved
-  it "is asked of a stranger" turned_back
+test_account = s/describe "the account page" [
+  s/around (visit/within signed connected)
+  s/it "names the address it signs in with" named
+  s/it "shows a new password and keeps the sign-in" renewed
+  s/it "signs in with the new password once it is saved" renewed_saved
+  s/it "is asked of a stranger" turned_back
 ]
 
 fn named v
   w = joined v address
   w2 = visit/get w "/account"
-  expect w2.body . to (contain "Signed in as {address}")
+  e/expect w2.body . e/to (e/contain "Signed in as {address}")
 
 fn renewed v
   w = joined v address
@@ -41,7 +41,7 @@ fn renewed_saved v
   m = renewal_sent w2 (shown_password w2.body)
   w3 = visit/remove m.visit "/session"
   w4 = signed_back w3 m
-  expect w4.status . to (equal 303)
+  e/expect w4.status . e/to (e/equal 303)
 
 fn renewal_sent v password
   w = visit/patch v "/account" { "email":address "password":password }
@@ -53,11 +53,11 @@ fn signed_back v m
 fn still_in v password
   whole = length password >= 12
   w = visit/get v "/account"
-  expect [w.status whole] . to (equal [200 true])
+  e/expect [w.status whole] . e/to (e/equal [200 true])
 
 fn turned_back v
   w = visit/get v "/account"
-  expect (visit/location w) . to (equal "/session/new")
+  e/expect (visit/location w) . e/to (e/equal "/session/new")
 
 fn joined v email
   signed_in (signed_up v email)
